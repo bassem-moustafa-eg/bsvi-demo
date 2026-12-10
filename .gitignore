@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.local.md
 credentials.local.md
+
+# local QA scripts and any credential file never ship
+*.cjs
+*-check.*
+*.local.md
