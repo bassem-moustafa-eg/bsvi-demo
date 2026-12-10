@@ -68,3 +68,17 @@ every screen filters by `month`, so nothing shows. Suspects, in order:
 Diagnose before changing anything: the first backend build showed real numbers (EGP 1.6m for the
 Heliopolis manager) at 10:30 and the same build shows empty at 10:40, so something in the timing
 or the live-query hook is the difference, not the data path.
+
+### Newer evidence (same build, different behaviour)
+
+Build `6572d61` (first backend build) showed real numbers at 10:30 and then hung on
+"Loading intelligence…" at 10:40 with the same asset hash served. That points away from the data
+path and toward the route layer: "Loading intelligence…" is `common.loading`, used as a route
+Suspense fallback, so a lazy route chunk that fails to load would leave the shell up and the screen
+blank forever. First check next run, in this order:
+1. Open the deployed build and read the browser console for a chunk load / import error, and check
+   each `assets/*.js` referenced by the served `index.html` returns 200. Pages serves a CDN copy
+   that lags a fresh deploy, so a page loaded during the switch can pair new HTML with old chunks.
+2. Only if the console is clean, go back to the `DataProvider` month / `useLive` subscription theory.
+3. Do the whole test on a fresh deploy with a cache-busting query string, and give the CDN a minute
+   before judging the result.
