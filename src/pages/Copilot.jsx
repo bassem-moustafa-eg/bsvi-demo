@@ -5,10 +5,13 @@ import { Card, PageIntro, Badge } from '../components/Ui'
 import { useData } from '../data/DataProvider'
 import { useLocale } from '../i18n/LocaleProvider'
 import { answer, suggestions } from '../lib/insight'
+import { askAnalyst } from '../lib/backend'
+import { useAuth } from '../auth/AuthProvider'
 import { db } from '../lib/db'
 
 export default function Copilot() {
   const { t, lang, fmt, pick } = useLocale()
+  const { user } = useAuth()
   const { metrics, branches, plans, month } = useData()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -22,15 +25,80 @@ export default function Copilot() {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
 
+  /** The packet the model is allowed to reason over: this account's own rows only. */
+  function buildPacket() {
+    const round = (n) => (typeof n === 'number' ? Math.round(n * 100) / 100 : n)
+    const months = [...new Set(metrics.map((m) => m.month))].sort()
+    const current = metrics.filter((m) => m.month === month)
+    const prevMonth = months[months.indexOf(month) - 1]
+    const previous = metrics.filter((m) => m.month === prevMonth)
+    const byId = new Map(branches.map((b) => [b.id, b]))
+    const name = (id) => {
+      const b = byId.get(id)
+      return b ? (lang === 'ar' ? b.nameAr : b.nameEn) : id
+    }
+    const shape = (m) => ({
+      branch: name(m.branchId),
+      branchId: m.branchId,
+      month: m.month,
+      revenue: round(m.revenue),
+      directCost: round(m.directCost),
+      opex: round(m.opex),
+      profit: round(m.profit),
+      marginPct: round(m.margin),
+      par30Pct: round(m.par30),
+      collectionRatePct: round(m.collectionRate),
+      portfolio: round(m.portfolio),
+      clients: m.clients,
+    })
+    return {
+      org: 'Nile Growth Finance',
+      period: month,
+      previousPeriod: prevMonth || null,
+      viewerScope: lang === 'ar' ? user?.scopeLabelAr : user?.scopeLabelEn,
+      viewerRole: lang === 'ar' ? user?.jobTitleAr : user?.jobTitleEn,
+      currency: 'EGP',
+      note: 'Only rows this viewer is allowed to see are included. Nothing outside this packet exists for you.',
+      branches: branches.map((b) => ({ id: b.id, name: lang === 'ar' ? b.nameAr : b.nameEn, governorate: lang === 'ar' ? b.govAr : b.govEn })),
+      currentPeriod: current.map(shape),
+      previousPeriodRows: previous.map(shape),
+      actionPlans: plans.slice(0, 40).map((p) => ({
+        id: p.id,
+        title: p.titleEn || p.title || p.titleAr,
+        branch: p.branchId ? name(p.branchId) : 'organisation',
+        status: p.status,
+        owner: p.ownerName || null,
+        dueDate: p.dueDate || null,
+      })),
+    }
+  }
+
   async function ask(text) {
     const question = (text ?? input).trim()
     if (!question || busy) return
     setInput('')
+    const history = messages.map((m) => ({ role: m.role, content: m.text }))
     setMessages((list) => [...list, { role: 'user', text: question }])
     setBusy(true)
-    await new Promise((r) => setTimeout(r, 180))
-    const res = answer({ question, lang, metrics, branches, month, plans, fmt, t })
-    setMessages((list) => [...list, { role: 'assistant', ...res }])
+    let outcome = 'answered'
+    let engine = 'model'
+    try {
+      const res = await askAnalyst({ question, context: buildPacket(), lang, history })
+      setMessages((list) => [...list, { role: 'assistant', text: res.answer, intent: 'ai', engine: res.model }])
+    } catch (e) {
+      outcome = e?.status === 429 ? 'rate_limited' : 'unavailable'
+      engine = 'model'
+      const limited = e?.status === 429
+      setMessages((list) => [
+        ...list,
+        {
+          role: 'assistant',
+          text: limited ? t('copilot.limit') : t('copilot.unavailable'),
+          facts: [{ k: t('copilot.status'), v: limited ? t('copilot.limitShort') : t('copilot.offline') }],
+          intent: 'unavailable',
+        },
+      ])
+    }
     setBusy(false)
     inputRef.current?.focus()
     try {
@@ -38,9 +106,9 @@ export default function Copilot() {
         ts: new Date().toISOString(),
         day: new Date().toISOString().slice(0, 10),
         period: month,
-        intent: res.intent,
-        outcome: 'answered',
-        engine: 'rules-v1',
+        intent: 'ai',
+        outcome,
+        engine,
         questionChars: question.length,
       })
     } catch {
@@ -50,8 +118,8 @@ export default function Copilot() {
 
   return (
     <div className="space-y-4">
-      <PageIntro title={t('nav.copilot')} subtitle={t('copilot.rulesNote')}>
-        <Badge tone="teal">{t('copilot.rules')}</Badge>
+      <PageIntro title={t('nav.copilot')} subtitle={t('copilot.aiNote')}>
+        <Badge tone="teal">{t('copilot.aiBadge')}</Badge>
       </PageIntro>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -166,8 +234,8 @@ export default function Copilot() {
 
         <div className="space-y-4">
           <Card className="p-4">
-            <div className="kicker mb-2">{t('copilot.rules')}</div>
-            <p className="text-[11.5px] leading-relaxed text-[var(--muted)]">{t('copilot.rulesNote')}</p>
+            <div className="kicker mb-2">{t('copilot.aiBadge')}</div>
+            <p className="text-[11.5px] leading-relaxed text-[var(--muted)]">{t('copilot.aiNote')}</p>
             <ul className="mt-3 space-y-1.5">
               {suggestions.map((key) => (
                 <li key={key}>

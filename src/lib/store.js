@@ -9,6 +9,7 @@
  */
 
 import { decryptJson } from './crypto'
+import { backendEnabled, backendUpsert, backendDelete } from './backend'
 
 const WRITES_KEY = 'pvm.writes.v3'
 const LIST_DEFAULT_LIMIT = 1000
@@ -184,6 +185,28 @@ function write(collection, id, entry) {
   writes[collection][id] = entry
   persistWrites()
   emit(collection)
+  if (backendEnabled) {
+    const scope = { branchId: entry?.data?.branchId || entry?.data?.scopeBranchId || null }
+    if (entry.deleted) {
+      backendDelete(collection, id).catch(() => {})
+    } else {
+      backendUpsert(collection, id, entry.data, scope).catch(() => {})
+    }
+  }
+}
+
+/** Replace the in-memory rows with everything the server returned for this account. */
+export function hydrate(records) {
+  const next = {}
+  for (const rec of records || []) {
+    const row = rec && rec.data && typeof rec.data === 'object' ? { id: rec.doc_id, ...rec.data } : { id: rec?.doc_id }
+    if (!row.id) continue
+    if (!next[rec.collection]) next[rec.collection] = []
+    next[rec.collection].push(row)
+  }
+  rows = next
+  version += 1
+  emit('*')
 }
 
 export function insert(collection, data, id) {

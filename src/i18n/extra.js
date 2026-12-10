@@ -63,6 +63,14 @@ export const extra = {
     'copilot.rules': 'Rules-based analyst',
     'copilot.rulesNote':
       'This build answers from the governed dataset with a deterministic engine: no external model, no data leaves the browser.',
+    'copilot.aiBadge': 'Live analyst',
+    'copilot.aiNote':
+      'A language model works the numbers with you. It only sees the rows your account may read, it must quote them, and it says so when the data does not answer the question.',
+    'copilot.unavailable': 'The analyst is not reachable right now, so I will not guess. Try again in a minute.',
+    'copilot.limit': 'The free daily quota for the analyst is used up. It resets on a rolling day; until then I will not invent an answer.',
+    'copilot.limitShort': 'Daily free quota reached',
+    'copilot.offline': 'Model unreachable',
+    'copilot.status': 'Status',
     'copilot.ask': 'Ask about this month',
     'copilot.placeholder': 'e.g. Which branch has the weakest margin?',
     'copilot.send': 'Send',
@@ -135,6 +143,14 @@ export const extra = {
     'copilot.rules': 'محلل قائم على القواعد',
     'copilot.rulesNote':
       'هذا الإصدار يجيب من مجموعة البيانات المحكومة بمحرك حتمي: لا نموذج خارجي، ولا تغادر أي بيانات المتصفح.',
+    'copilot.aiBadge': 'محلل حيّ',
+    'copilot.aiNote':
+      'نموذج لغوي بيشتغل على الأرقام معاك. ما بيشوفش غير الصفوف اللي حسابك مسموح له بيها، ولازم يقتبسها، ولو البيانات مش كفاية بيقولك.',
+    'copilot.unavailable': 'المحلل مش متاح دلوقتي، ومش هخمّن. جرّب تاني بعد دقيقة.',
+    'copilot.limit': 'الحصة اليومية المجانية للمحلل خلصت. بتترجع على مدار اليوم، ولحد ما ترجع مش هألّف إجابة.',
+    'copilot.limitShort': 'خلصت الحصة اليومية',
+    'copilot.offline': 'النموذج مش متاح',
+    'copilot.status': 'الحالة',
     'copilot.ask': 'اسأل عن هذا الشهر',
     'copilot.placeholder': 'مثال: أي فرع لديه أضعف هامش؟',
     'copilot.send': 'إرسال',

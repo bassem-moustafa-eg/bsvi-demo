@@ -10,6 +10,7 @@
     "seed": "node scripts/build-seed.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@vitejs/plugin-react": "^4.2.0",
     "autoprefixer": "^10.4.16",
     "date-fns": "^3.0.0",

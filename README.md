@@ -46,3 +46,25 @@ reads. Writes are local to the browser.
 3. Add every string to `extra.js` (or `late.js`) in both languages.
 4. Check it in Arabic: `dir="rtl"` mirrors layout, so use logical utilities
    (`ps-`/`pe-`, `ms-`/`me-`, `text-start`) rather than left/right.
+
+## Backend (live) and the open bug
+
+Sign-in, data and scoping now run on Supabase (project `bsvi-demo`, ref `ckdiiqlbdqdvpzvexzah`,
+region eu-west-1, free tier). Postgres holds `records` (282 rows, his 28 collections) and
+`members` (17 accounts mapped to tenant / region / branch). Row-level security decides what each
+token may read; verified: owner 282 rows, Cairo region 152, Heliopolis branch 134.
+
+The analyst is a Supabase edge function (`supabase/functions/ai`) holding an OpenRouter key as a
+secret. It refuses anything that is not a real user JWT and only sees the packet the client sends.
+
+**Open bug, fix first.** On the deployed build the shell renders but the screens come up empty:
+the store hydrates after the shell mounts, `DataProvider`'s `month` state never initialises, and
+every screen filters by `month`, so nothing shows. Suspects, in order:
+1. `src/data/DataProvider.jsx` lines 16-22 — the month effect depends on `months`, which is
+   `useMemo(monthsOf(metrics))`; confirm `metrics` actually changes identity when the store emits.
+2. `src/lib/useLive.js` — check the subscription re-reads after `hydrate()` emits `'*'`.
+3. `src/lib/session.js` — `loadEverything()` hydrates before `announce()`, so the store should be
+   full at mount; prove it by logging `all('branch_metrics').length` right after hydrate.
+Diagnose before changing anything: the first backend build showed real numbers (EGP 1.6m for the
+Heliopolis manager) at 10:30 and the same build shows empty at 10:40, so something in the timing
+or the live-query hook is the difference, not the data path.

@@ -1,17 +1,21 @@
 /**
- * Sign-in, key unwrapping and session persistence.
+ * Sign-in and session, on the server.
  *
- * accounts.json carries no passwords: only a salt and each account's bundle
- * keys sealed with a key derived from the password. Sign-in succeeds only when
- * that seal opens, so a wrong password fails cryptographically rather than
- * being compared against a stored hash.
+ * Supabase Auth issues the token; Postgres decides which rows that token may
+ * read (row-level security). The client asks for "everything I can see" and the
+ * server answers with that account's scope only, so no branch's numbers are ever
+ * sent to a browser that should not hold them.
  */
 
-import { deriveKek, unwrapKey, exportKey, importKey } from './crypto'
-import { unlock, clearData } from './store'
-
-const SESSION_KEY = 'pvm.session.v3'
-const SESSION_DAYS = 7
+import {
+  backendEnabled,
+  backendSignIn,
+  backendSignOut,
+  backendSession,
+  backendMemberRaw,
+  backendRecordsRaw,
+} from './backend'
+import { hydrate, clearData, setScope, select } from './store'
 
 let account = null
 const listeners = new Set()
@@ -20,68 +24,6 @@ export class AuthError extends Error {
   constructor(code, message) {
     super(message || code)
     this.code = code
-  }
-}
-
-function baseUrl(path) {
-  return new URL(path, document.baseURI).toString()
-}
-
-let accountsCache = null
-async function loadAccounts() {
-  if (accountsCache) return accountsCache
-  const res = await fetch(baseUrl('secure/accounts.json'), { cache: 'no-store' })
-  if (!res.ok) throw new AuthError('unavailable', 'The account directory could not be loaded.')
-  accountsCache = await res.json()
-  return accountsCache
-}
-
-async function loadBundles(names) {
-  const out = {}
-  await Promise.all(
-    names.map(async (name) => {
-      const res = await fetch(baseUrl(`secure/${name}.json`), { cache: 'no-store' })
-      if (!res.ok) throw new AuthError('unavailable', `Data bundle ${name} could not be loaded.`)
-      out[name] = await res.json()
-    }),
-  )
-  return out
-}
-
-function persist(payload) {
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(payload))
-  } catch {
-    /* private mode: the session then lives in memory only */
-  }
-}
-
-function readPersisted() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (!parsed.expiresAt || Date.parse(parsed.expiresAt) < Date.now()) return null
-    return parsed
-  } catch {
-    return null
-  }
-}
-
-function profileOf(record) {
-  return {
-    email: record.email,
-    nameEn: record.nameEn,
-    nameAr: record.nameAr,
-    jobTitleEn: record.jobTitleEn || '',
-    jobTitleAr: record.jobTitleAr || '',
-    roleIds: record.roleIds || [],
-    permissions: record.permissions || [],
-    scopeId: record.scopeId || 'tenant',
-    scopeLabelEn: record.scopeLabelEn || 'Whole organisation',
-    scopeLabelAr: record.scopeLabelAr || 'المؤسسة بالكامل',
-    branchIds: record.branchIds || null,
-    isOwner: Boolean(record.isOwner),
   }
 }
 
@@ -104,16 +46,115 @@ export function onSessionChange(fn) {
   return () => listeners.delete(fn)
 }
 
+const cap = (s) => String(s || '').replace(/(^|\s|-)([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/-/g, ' ')
+
+function profileFrom(member) {
+  const users = select('governance_users', {}, { limit: 0 })
+  const roles = select('governance_roles', {}, { limit: 0 })
+  const email = String(member.email || '').toLowerCase()
+  const u = users.find((x) => String(x.email || '').toLowerCase() === email) || {}
+  const roleIds = u.roleIds || []
+  const permissions = new Set()
+  const roleLabels = []
+  for (const rid of roleIds) {
+    const r = roles.find((x) => x.id === rid)
+    if (!r) continue
+    roleLabels.push({ id: rid, nameEn: r.nameEn || r.name || rid, nameAr: r.nameAr || r.nameEn || rid })
+    for (const p of r.permissions || []) permissions.add(p)
+  }
+  const branches = select('branches', {}, { limit: 0 })
+  const branchIds =
+    member.scope_type === 'branch'
+      ? [member.scope_id]
+      : member.scope_type === 'region'
+        ? branches.filter((b) => String(b.govEn || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === member.scope_id).map((b) => b.id)
+        : null
+  const branch = member.scope_type === 'branch' ? branches.find((b) => b.id === member.scope_id) : null
+  const govBranch = member.scope_type === 'region' ? branches.find((b) => String(b.govEn || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === member.scope_id) : null
+  const scopeLabelEn =
+    member.scope_type === 'tenant'
+      ? 'Whole organisation'
+      : member.scope_type === 'region'
+        ? `${govBranch?.govEn || cap(member.scope_id)} region`
+        : `${branch?.nameEn || member.scope_id} branch`
+  const scopeLabelAr =
+    member.scope_type === 'tenant'
+      ? 'المؤسسة بالكامل'
+      : member.scope_type === 'region'
+        ? `إقليم ${govBranch?.govAr || member.scope_id}`
+        : `فرع ${branch?.nameAr || member.scope_id}`
+  return {
+    email: member.email,
+    nameEn: u.nameEn || member.full_name || member.email,
+    nameAr: u.nameAr || member.full_name || member.email,
+    jobTitleEn: u.jobTitleEn || '',
+    jobTitleAr: u.jobTitleAr || '',
+    roleIds,
+    roleLabels,
+    permissions: [...permissions],
+    scopeType: member.scope_type,
+    scopeId: member.scope_id || 'tenant',
+    scopeLabelEn,
+    scopeLabelAr,
+    branchIds,
+    isOwner: Boolean(member.is_owner),
+    canWrite: Boolean(member.can_write),
+    memberId: member.id,
+  }
+}
+
+async function loadEverything() {
+  const records = await backendRecordsRaw()
+  if (!Array.isArray(records) || records.length === 0) throw new Error('NO_ROWS')
+  hydrate(records)
+  // The server already applied the scope; nothing to filter again here.
+  setScope(null)
+  return records
+}
+
+export async function signIn(email, password) {
+  if (!backendEnabled) throw new AuthError('unavailable', 'The server is not configured for this build.')
+  try {
+    await backendSignIn(email, password)
+  } catch (e) {
+    if (String(e.message) === 'INVALID_CREDENTIALS') {
+      throw new AuthError('credentials', 'That email and password do not match an account.')
+    }
+    throw new AuthError('unavailable', 'Sign-in is unavailable right now. Try again in a moment.')
+  }
+  let member = null
+  try {
+    member = await backendMemberRaw()
+  } catch {
+    member = null
+  }
+  if (!member) {
+    await backendSignOut().catch(() => {})
+    throw new AuthError('inactive', 'This account has no access record. Ask a tenant administrator.')
+  }
+  if (member.status !== 'active') {
+    await backendSignOut().catch(() => {})
+    throw new AuthError('inactive', 'This account is not active. Ask a tenant administrator to restore it.')
+  }
+  await loadEverything()
+  account = profileFrom(member)
+  announce()
+  return account
+}
+
 /** Restore a stored session after a reload. */
 export async function restore() {
-  const saved = readPersisted()
-  if (!saved) return null
+  if (!backendEnabled) return null
   try {
-    const bundles = await loadBundles(Object.keys(saved.keys))
-    const keys = {}
-    for (const [name, b64] of Object.entries(saved.keys)) keys[name] = await importKey(b64)
-    await unlock({ bundles, keys, branchIds: saved.profile.branchIds })
-    account = saved.profile
+    const session = await backendSession()
+    if (!session) return null
+    const member = await backendMemberRaw()
+    if (!member || member.status !== 'active') {
+      await backendSignOut().catch(() => {})
+      return null
+    }
+    await loadEverything()
+    account = profileFrom(member)
     announce()
     return account
   } catch {
@@ -122,51 +163,18 @@ export async function restore() {
   }
 }
 
-export async function signIn(email, password) {
-  const accounts = await loadAccounts()
-  const record = accounts.find((a) => String(a.email).toLowerCase() === String(email || '').trim().toLowerCase())
-  if (!record) {
-    await new Promise((r) => setTimeout(r, 250))
-    throw new AuthError('credentials', 'That email and password do not match an account.')
-  }
-  if (record.status !== 'active') {
-    throw new AuthError('inactive', 'This account is not active. Ask a tenant administrator to restore it.')
-  }
-  const kek = await deriveKek(password, record.salt)
-  const keys = {}
-  try {
-    for (const [name, wrapped] of Object.entries(record.wrapped || {})) {
-      keys[name] = await unwrapKey(kek, wrapped)
-    }
-  } catch {
-    throw new AuthError('credentials', 'That email and password do not match an account.')
-  }
-  const bundles = await loadBundles(Object.keys(keys))
-  await unlock({ bundles, keys, branchIds: record.branchIds || null })
-  const keysB64 = {}
-  for (const [name, key] of Object.entries(keys)) keysB64[name] = await exportKey(key)
-  account = profileOf(record)
-  persist({
-    keys: keysB64,
-    profile: account,
-    expiresAt: new Date(Date.now() + SESSION_DAYS * 864e5).toISOString(),
-  })
-  announce()
-  return account
-}
-
 export function clear() {
-  try {
-    localStorage.removeItem(SESSION_KEY)
-  } catch {
-    /* ignore */
-  }
   account = null
   clearData()
   announce()
 }
 
-export function signOut() {
+export async function signOut() {
+  try {
+    await backendSignOut()
+  } catch {
+    /* the local session is dropped either way */
+  }
   clear()
 }
 
