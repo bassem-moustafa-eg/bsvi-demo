@@ -107,7 +107,8 @@ export async function backendUpsert(collection, docId, payload, scope = {}) {
     doc_id: String(docId),
     branch_id: scope.branchId ?? payload?.branchId ?? null,
     region_id: scope.regionId ?? null,
-    data: payload,
+    // Same wrapper the seeded rows use, so reads are uniform.
+    data: { id: String(docId), data: payload, updatedAt: new Date().toISOString() },
     updated_at: new Date().toISOString(),
   }
   const { error } = await supabase.from('records').upsert(row, { onConflict: 'id' })

@@ -321,3 +321,183 @@ html[dir='rtl'] .chev-collapsed {
   border-radius: 999px;
   transition: width 420ms cubic-bezier(0.22, 0.8, 0.3, 1);
 }
+
+/* ── themes ──────────────────────────────────────────────────────────
+   A theme changes tokens only. Palettes: nile (navy + teal) and sand
+   (espresso + clay). Each has a light and a dark mode. Direction stays
+   with the locale provider, so every theme works in Arabic and English.
+   ------------------------------------------------------------------ */
+
+/* Sand palette, light */
+html[data-palette='sand'] {
+  --navy: #2b1d14;
+  --navy-2: #3a281c;
+  --navy-3: #4a3423;
+  --teal: #b26b2e;
+  --teal-soft: #fbf0e4;
+  --bg: #faf7f2;
+  --surface: #fffdfa;
+  --surface-2: #f7f1e8;
+  --ink: #2a211a;
+  --ink-soft: #4a3b2e;
+  --muted: #7c6a58;
+  --line: #ece1d3;
+  --line-strong: #dccbb4;
+  --pos: #3f7d3a;
+  --pos-soft: #eef5ea;
+  --neg: #b4432f;
+  --neg-soft: #fbeeea;
+  --warn: #a2670f;
+  --warn-soft: #fbf1de;
+  --info: #3a5fa8;
+  --info-soft: #eaf0fb;
+  --neutral-soft: #f4ede2;
+  --shadow-sm: 0 1px 2px rgba(43, 29, 20, 0.07);
+  --shadow-md: 0 8px 24px -12px rgba(43, 29, 20, 0.26);
+}
+
+/* Dark mode, Nile palette */
+html[data-mode='dark'] {
+  --navy: #0b1220;
+  --navy-2: #101a29;
+  --navy-3: #16243a;
+  --teal: #2dd4bf;
+  --teal-soft: #10302e;
+  --bg: #0b1220;
+  --surface: #111a27;
+  --surface-2: #16212f;
+  --ink: #e7eef7;
+  --ink-soft: #c3d0e0;
+  --muted: #8fa2b8;
+  --line: #1e2b3c;
+  --line-strong: #2c3d52;
+  --heading: #eaf2fb;
+  --pos: #34d399;
+  --pos-soft: #0e2b22;
+  --neg: #f87171;
+  --neg-soft: #33161a;
+  --warn: #fbbf24;
+  --warn-soft: #33280f;
+  --info: #60a5fa;
+  --info-soft: #132a45;
+  --neutral-soft: #1a2534;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 30px -14px rgba(0, 0, 0, 0.75);
+}
+
+/* Dark mode, Sand palette */
+html[data-palette='sand'][data-mode='dark'] {
+  --navy: #16100c;
+  --navy-2: #1e1611;
+  --navy-3: #2a1e16;
+  --teal: #e0a06a;
+  --teal-soft: #33221a;
+  --bg: #14100d;
+  --surface: #1c1511;
+  --surface-2: #241a15;
+  --ink: #f1e7dc;
+  --ink-soft: #d8c8b8;
+  --muted: #a8927d;
+  --line: #33261e;
+  --line-strong: #4a3729;
+  --heading: #f8efe4;
+  --pos: #7fc46a;
+  --pos-soft: #1e2a18;
+  --neg: #e8836d;
+  --neg-soft: #331a15;
+  --warn: #e0a94f;
+  --warn-soft: #2f2411;
+  --info: #7ba0dd;
+  --info-soft: #1b2436;
+  --neutral-soft: #241a15;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 10px 30px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* Components that hardcode a light surface or a navy heading. Scoped to dark
+   mode only, so light themes keep their exact existing pixels. */
+html[data-mode='dark'] [class*='bg-white'] {
+  background-color: var(--surface) !important;
+}
+html[data-mode='dark'] [class*='text-[var(--navy)]'] {
+  color: var(--heading) !important;
+}
+html[data-mode='dark'] [class*='bg-[#f8fafc]'],
+html[data-mode='dark'] [class*='bg-[#f1f5f9]'],
+html[data-mode='dark'] [class*='bg-[#f4f7fa]'] {
+  background-color: var(--surface-2) !important;
+}
+html[data-mode='dark'] [class*='border-[#eef2f6]'],
+html[data-mode='dark'] [class*='border-[#f1f5f9]'] {
+  border-color: var(--line) !important;
+}
+html[data-mode='dark'] [class*='text-[#b91c1c]'],
+html[data-mode='dark'] [class*='text-[#b42318]'] {
+  color: #fca5a5 !important;
+}
+html[data-mode='dark'] [class*='text-[#0a7a54]'] {
+  color: #6ee7b7 !important;
+}
+html[data-mode='dark'] [class*='text-[#0d7d72]'],
+html[data-mode='dark'] [class*='text-[#0d6b62]'] {
+  color: #5eead4 !important;
+}
+html[data-mode='dark'] [class*='text-[#1d4ed8]'],
+html[data-mode='dark'] [class*='text-[#1e40af]'] {
+  color: #93c5fd !important;
+}
+html[data-mode='dark'] [class*='text-[#06302c]'] {
+  color: #ccfbf1 !important;
+}
+html[data-palette='sand'][data-mode='dark'] [class*='text-[#0a7a54]'] {
+  color: #b9d9a0 !important;
+}
+html[data-palette='sand'][data-mode='dark'] [class*='text-[#0d7d72]'],
+html[data-palette='sand'][data-mode='dark'] [class*='text-[#0d6b62]'] {
+  color: #f0c193 !important;
+}
+html[data-palette='sand'][data-mode='dark'] [class*='text-[#06302c]'] {
+  color: #f8efe4 !important;
+}
+
+/* Theme picker */
+.theme-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  text-align: start;
+  border: 1px solid transparent;
+}
+.theme-opt:hover {
+  background: var(--surface-2);
+}
+.theme-opt[data-active='true'] {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+.theme-dots {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+.theme-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: block;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+/* BSVI spine strip */
+.spine-cell {
+  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 9px;
+}
+.spine-cell[data-band='strong'] { border-color: var(--pos); }
+.spine-cell[data-band='stable'] { border-color: var(--teal); }
+.spine-cell[data-band='watch'] { border-color: var(--warn); }
+.spine-cell[data-band='at-risk'] { border-color: var(--neg); }
+.spine-cell[data-band='unmeasured'] { border-color: var(--line-strong); }

@@ -23,7 +23,7 @@ export const messages = {
     'nav.section.reports': 'Reports',
     'nav.section.administration': 'Administration',
 
-    'nav.myWorld': 'My World',
+    'nav.myWorld': 'BSVI Demo',
     'nav.executive': 'Executive Intelligence',
     'nav.performance': 'Performance Intelligence',
     'nav.profit': 'Profit Visibility',
@@ -2106,7 +2106,7 @@ export const messages = {
     'nav.section.reports': 'التقارير',
     'nav.section.administration': 'الإدارة النظامية',
 
-    'nav.myWorld': 'عالمي',
+    'nav.myWorld': 'BSVI Demo',
     'nav.executive': 'الذكاء التنفيذي',
     'nav.profit': 'رؤية الأرباح',
     'nav.cost': 'ذكاء التكاليف',

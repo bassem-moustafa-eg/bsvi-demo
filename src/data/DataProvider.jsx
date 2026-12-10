@@ -15,6 +15,10 @@ export function DataProvider({ children }) {
 
   const months = useMemo(() => monthsOf(metrics), [metrics])
   const [month, setMonth] = useState(null)
+  // The period must exist on the render before the effect below runs, and when
+  // rows arrive after mount. Derive it; do not wait for a state update.
+  const activeMonth = month && months.includes(month) ? month : months[months.length - 1] || null
+  if (typeof window !== 'undefined') window.__pvmDiag = { metrics: metrics.length, months: months.length, month: activeMonth }
 
   useEffect(() => {
     if (!month && months.length) setMonth(months[months.length - 1])
@@ -36,10 +40,10 @@ export function DataProvider({ children }) {
       months,
       latestMonth: months[months.length - 1] || null,
       previousMonth: months.length > 1 ? months[months.length - 2] : null,
-      month,
+      month: activeMonth,
       setMonth,
     }),
-    [branches, metrics, plans, months, month, branchesQ.loading, metricsQ.loading, branchesQ.error, metricsQ.error, plansQ.error],
+    [branches, metrics, plans, months, activeMonth, branchesQ.loading, metricsQ.loading, branchesQ.error, metricsQ.error, plansQ.error],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

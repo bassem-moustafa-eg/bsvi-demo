@@ -12,8 +12,8 @@ import {
   backendSignIn,
   backendSignOut,
   backendSession,
-  backendMemberRaw,
-  backendRecordsRaw,
+  backendMember,
+  backendRecords,
 } from './backend'
 import { hydrate, clearData, setScope, select } from './store'
 
@@ -104,8 +104,8 @@ function profileFrom(member) {
 }
 
 async function loadEverything() {
-  const records = await backendRecordsRaw()
-  if (!Array.isArray(records) || records.length === 0) throw new Error('NO_ROWS')
+  const records = await backendRecords()
+  if (typeof window !== 'undefined') window.__pvmRecords = Array.isArray(records) ? records.length : String(records)
   hydrate(records)
   // The server already applied the scope; nothing to filter again here.
   setScope(null)
@@ -124,7 +124,7 @@ export async function signIn(email, password) {
   }
   let member = null
   try {
-    member = await backendMemberRaw()
+    member = await backendMember()
   } catch {
     member = null
   }
@@ -148,7 +148,7 @@ export async function restore() {
   try {
     const session = await backendSession()
     if (!session) return null
-    const member = await backendMemberRaw()
+    const member = await backendMember()
     if (!member || member.status !== 'active') {
       await backendSignOut().catch(() => {})
       return null

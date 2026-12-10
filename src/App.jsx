@@ -1,8 +1,10 @@
 import React from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import LocaleProvider from './i18n/LocaleProvider'
+import { ThemeProvider } from './theme/ThemeProvider'
 import './i18n/extra'
 import './i18n/late'
+import './i18n/bsviPlus'
 import { useAuth } from './auth/AuthProvider'
 import { DataProvider } from './data/DataProvider'
 import { GovernanceProvider } from './data/GovernanceProvider'
@@ -17,6 +19,8 @@ import MyWorld from './pages/MyWorld'
 import Executive from './pages/Executive'
 import Performance from './pages/Performance'
 import Bsvi from './pages/Bsvi'
+import BsviDiagnose from './pages/BsviDiagnose'
+import BsviCycle from './pages/BsviCycle'
 import Copilot from './pages/Copilot'
 import Profit from './pages/Profit'
 import Cost from './pages/Cost'
@@ -91,6 +95,8 @@ function Workspace() {
                     <Route path="executive" element={<Executive />} />
                     <Route path="performance" element={<Performance />} />
                     <Route path="bsvi" element={<Bsvi />} />
+                    <Route path="bsvi/diagnose" element={<BsviDiagnose />} />
+                    <Route path="bsvi/cycle" element={<BsviCycle />} />
                     <Route path="copilot" element={<Copilot />} />
                     <Route path="profit" element={<Profit />} />
                     <Route path="cost" element={<Cost />} />
@@ -159,10 +165,12 @@ function Workspace() {
 export default function App() {
   const { user, booting } = useAuth()
   return (
-    <LocaleProvider>
-      <HashRouter>
-        {booting ? <Splash /> : !user ? <Login /> : <Workspace />}
-      </HashRouter>
-    </LocaleProvider>
+    <ThemeProvider>
+      <LocaleProvider>
+        <HashRouter>
+          {booting ? <Splash /> : !user ? <Login /> : <Workspace />}
+        </HashRouter>
+      </LocaleProvider>
+    </ThemeProvider>
   )
 }

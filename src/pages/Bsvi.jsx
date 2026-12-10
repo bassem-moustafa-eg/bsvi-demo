@@ -18,8 +18,8 @@ const bandTone = { strong: 'pos', stable: 'teal', watch: 'warn', 'at-risk': 'neg
 
 export default function Bsvi() {
   const { t, fmt, pick } = useLocale()
-  const { can, me, visibleBranchIds, plans, reviews, audit, settings, logEvent } = useGovernance()
-  const { branches, metrics, months, month, setMonth, loading } = useData()
+  const { can, me, visibleBranchIds, reviews, audit, settings, logEvent } = useGovernance()
+  const { branches, metrics, months, month, setMonth, loading, plans } = useData()
   const [tab, setTab] = useState('map')
   const [selected, setSelected] = useState('financial')
   const [weights, setWeights] = useState(DEFAULT_WEIGHTS)

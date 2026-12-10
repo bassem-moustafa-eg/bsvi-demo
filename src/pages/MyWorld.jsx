@@ -10,6 +10,7 @@ import {
   LineChart as LineChartIcon,
 } from 'lucide-react'
 import Chart from '../components/Chart'
+import BsviSpine from '../components/BsviSpine'
 import { Badge, Bar, Card, Empty, Grid, Kpi, MonthSelect, PageIntro, Panel } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useData } from '../data/DataProvider'
@@ -229,6 +230,10 @@ export default function MyWorld() {
       <PageIntro title={t('nav.myWorld')} subtitle={t('page.myWorld.sub')}>
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
+
+      <div className="mb-3">
+        <BsviSpine />
+      </div>
 
       <div className="flex items-start gap-2 rounded-md border border-[var(--line)] bg-[var(--teal-soft)] px-3 py-2 mb-4">
         <Info size={13} className="text-[#0d7d72] mt-0.5 shrink-0" />

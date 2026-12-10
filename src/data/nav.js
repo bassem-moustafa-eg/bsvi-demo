@@ -47,6 +47,8 @@ import {
   Upload,
   MapPin,
   Crown,
+  Stethoscope,
+  RefreshCw,
 } from 'lucide-react'
 
 /**
@@ -68,6 +70,8 @@ export const NAV = [
     items: [
       { id: 'copilot', path: '/copilot', icon: Sparkles, live: true },
       { id: 'bsvi', path: '/bsvi', icon: Compass, live: true },
+      { id: 'bsviDiagnose', path: '/bsvi/diagnose', icon: Stethoscope, live: true },
+      { id: 'bsviCycle', path: '/bsvi/cycle', icon: RefreshCw, live: true },
       { id: 'profit', path: '/profit', icon: Wallet, live: true },
       { id: 'cost', path: '/cost', icon: Receipt, live: true },
       { id: 'decision', path: '/decision-intelligence', icon: Brain, live: true },

@@ -199,14 +199,22 @@ function write(collection, id, entry) {
 export function hydrate(records) {
   const next = {}
   for (const rec of records || []) {
-    const row = rec && rec.data && typeof rec.data === 'object' ? { id: rec.doc_id, ...rec.data } : { id: rec?.doc_id }
+    // Seeded rows keep the original export shape: { id, data: {...fields}, createdAt }.
+    // Rows written from the app are flat. Accept both.
+    const payload = rec && rec.data && typeof rec.data === 'object' ? rec.data : {}
+    const fields = payload.data && typeof payload.data === 'object' ? payload.data : payload
+    const row = { ...fields, id: rec?.doc_id }
     if (!row.id) continue
     if (!next[rec.collection]) next[rec.collection] = []
     next[rec.collection].push(row)
   }
   rows = next
   version += 1
+  for (const name of Object.keys(next)) emit(name)
   emit('*')
+  if (typeof window !== 'undefined') {
+    window.__pvmStore = Object.fromEntries(Object.entries(next).map(([k, v]) => [k, v.length]))
+  }
 }
 
 export function insert(collection, data, id) {

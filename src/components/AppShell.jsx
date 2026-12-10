@@ -14,6 +14,8 @@ import {
   ChevronDown,
   LogOut,
   UserRound,
+  Palette,
+  Check,
 } from 'lucide-react'
 import Brand from './Brand'
 import RouteBoundary from './RouteBoundary'
@@ -21,6 +23,7 @@ import { Modal } from './GovUi'
 import { useGovernance } from '../data/GovernanceProvider'
 import { useAuth } from '../auth/AuthProvider'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useTheme } from '../theme/ThemeProvider'
 import { NAV, findNavItem } from '../data/nav'
 import { useData } from '../data/DataProvider'
 import { auth } from '../lib/auth'
@@ -723,6 +726,7 @@ export default function AppShell() {
               )}
             </div>
 
+            <ThemeMenu />
             <LanguageToggle />
             <AccountButton />
           </div>
@@ -756,6 +760,77 @@ export default function AppShell() {
           </div>
         </main>
       </div>
+    </div>
+  )
+}
+
+function ThemeMenu() {
+  const { t, pick } = useLocale()
+  const { themeId, setTheme, themes } = useTheme()
+  const [open, setOpen] = useState(false)
+  const boxRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onDown = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className="relative" ref={boxRef}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="h-8 px-2 rounded-md border border-[var(--line)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)] flex items-center gap-1.5 text-[11px] font-semibold text-[var(--navy)]"
+        aria-label={t('theme.label')}
+        aria-expanded={open}
+        title={t('theme.label')}
+      >
+        <Palette size={13} className="text-[var(--muted)]" />
+      </button>
+      {open && (
+        <div className="absolute end-0 top-10 z-40 w-[236px] rounded-lg border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-md)] p-1.5">
+          <div className="px-1.5 pb-1 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-[var(--muted)]">
+            {t('theme.label')}
+          </div>
+          {themes.map((theme) => (
+            <button
+              key={theme.id}
+              type="button"
+              className="theme-opt"
+              data-active={theme.id === themeId}
+              onClick={() => {
+                setTheme(theme.id)
+                setOpen(false)
+              }}
+            >
+              <span className="theme-dots">
+                {theme.swatch.map((c) => (
+                  <i key={c} style={{ background: c }} />
+                ))}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11.5px] font-medium text-[var(--ink)] leading-tight">{pick(theme, 'name')}</span>
+                <span className="block text-[9.5px] text-[var(--muted)] leading-tight truncate">{pick(theme, 'hint')}</span>
+              </span>
+              {theme.id === themeId && <Check size={12} className="text-[var(--teal)] shrink-0" />}
+            </button>
+          ))}
+          <div className="px-1.5 pt-1 mt-1 border-t border-[var(--line)] text-[9.5px] text-[var(--muted)] leading-snug">
+            {t('theme.hint')}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
