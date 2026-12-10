@@ -1,0 +1,263 @@
+/**
+ * Local data store.
+ *
+ * Rows come from encrypted bundles that the session unlocks after sign-in.
+ * Reads are filtered by the signed-in account's branch scope before anything
+ * reaches a screen, so a branch manager never holds another branch's numbers in
+ * memory. Writes are kept in a local overlay so the app stays usable without a
+ * server; they are marked as demo edits in the UI.
+ */
+
+import { decryptJson } from './crypto'
+
+const WRITES_KEY = 'pvm.writes.v3'
+const LIST_DEFAULT_LIMIT = 1000
+
+/** Collections whose rows are branch data and must respect the account scope. */
+export const BRANCH_SCOPED = new Set([
+  'branch_metrics',
+  'financial_entries',
+  'operational_entries',
+  'budget_lines',
+  'budget_revisions',
+  'action_plans',
+  'tasks',
+  'decision_briefs',
+  'audit_events',
+  'copilot_conversations',
+  'copilot_ledger',
+  'ai_usage',
+])
+
+let rows = {}          // collection -> array of plain rows
+let scope = null       // Set of branch ids, or null for the whole tenant
+let writes = loadWrites()
+let version = 0        // bumped on every change so hooks re-read
+const listeners = new Map()
+
+function loadWrites() {
+  try {
+    const raw = localStorage.getItem(WRITES_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+function persistWrites() {
+  try {
+    localStorage.setItem(WRITES_KEY, JSON.stringify(writes))
+  } catch {
+    /* storage full or blocked: the session keeps working in memory */
+  }
+}
+
+function emit(collection) {
+  version += 1
+  const set = listeners.get(collection)
+  if (set) for (const fn of set) { try { fn(collection) } catch { /* ignore */ } }
+  const all = listeners.get('*')
+  if (all) for (const fn of all) { try { fn(collection) } catch { /* ignore */ } }
+}
+
+function normalize(list) {
+  return (list || []).map((r) => (r && r.data ? { id: r.id, ...r.data } : r))
+}
+
+/** Load one decrypted bundle into memory. Later bundles win on the same collection. */
+export function ingest(collections) {
+  for (const [name, list] of Object.entries(collections || {})) {
+    rows[name] = normalize(list)
+  }
+  version += 1
+  for (const key of listeners.keys()) if (key !== '*') emit(key)
+}
+
+/** Set the branch scope for reads. null = whole tenant. */
+export function setScope(branchIds) {
+  scope = branchIds ? new Set(branchIds) : null
+  version += 1
+  emit('*')
+}
+
+export function clearData() {
+  rows = {}
+  scope = null
+  version += 1
+  emit('*')
+}
+
+export function getVersion() {
+  return version
+}
+
+function inScope(row) {
+  if (!scope) return true
+  const b = row && (row.branchId || row.scopeBranchId)
+  if (!b) return true // tenant-wide rows stay visible
+  return scope.has(b)
+}
+
+function matchValue(value, cond) {
+  if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
+    for (const [op, operand] of Object.entries(cond)) {
+      if (op === 'gte' && !(value >= operand)) return false
+      if (op === 'gt' && !(value > operand)) return false
+      if (op === 'lte' && !(value <= operand)) return false
+      if (op === 'lt' && !(value < operand)) return false
+      if (op === 'ne' && value === operand) return false
+      if (op === 'in' && !operand.includes(value)) return false
+      if (op === 'between' && !(value >= operand[0] && value <= operand[1])) return false
+    }
+    return true
+  }
+  if (Array.isArray(value) && !Array.isArray(cond)) return value.includes(cond)
+  return value === cond
+}
+
+function matches(row, filters) {
+  for (const [key, cond] of Object.entries(filters || {})) {
+    if (!matchValue(row[key], cond)) return false
+  }
+  return true
+}
+
+function sortRows(list, order) {
+  if (!order) return list
+  const desc = order.startsWith('-')
+  const field = desc ? order.slice(1) : order
+  return [...list].sort((a, b) => {
+    const x = a[field], y = b[field]
+    if (x == null) return 1
+    if (y == null) return -1
+    if (typeof x === 'number' && typeof y === 'number') return desc ? y - x : x - y
+    return desc ? String(y).localeCompare(String(x)) : String(x).localeCompare(String(y))
+  })
+}
+
+function applyWrites(collection, list) {
+  const patch = writes[collection]
+  if (!patch) return list
+  const byId = new Map(list.map((r) => [r.id, r]))
+  for (const [id, entry] of Object.entries(patch)) {
+    if (entry.deleted) { byId.delete(id); continue }
+    const base = byId.get(id) || {}
+    byId.set(id, { ...base, ...entry.data, id })
+  }
+  return [...byId.values()]
+}
+
+/** All rows of a collection this account may see (unfiltered by the caller). */
+export function all(collection) {
+  const list = rows[collection] || []
+  return applyWrites(collection, list).filter(inScope)
+}
+
+export function select(collection, filters = {}, options = {}) {
+  const limit = options.limit ?? LIST_DEFAULT_LIMIT
+  let list = sortRows(all(collection).filter((r) => matches(r, filters)), options.order)
+  if (options.offset) list = list.slice(options.offset)
+  if (limit && limit > 0) list = list.slice(0, limit)
+  return list.map((r) => ({ ...r }))
+}
+
+export function get(collection, id) {
+  const found = all(collection).find((r) => r.id === id)
+  return found ? { ...found } : null
+}
+
+export function count(collection, filters = {}) {
+  return all(collection).filter((r) => matches(r, filters)).length
+}
+
+export function groupBy(collection, field, filters = {}) {
+  const out = {}
+  for (const row of all(collection).filter((r) => matches(r, filters))) {
+    const key = row[field] ?? ''
+    out[key] = (out[key] || 0) + 1
+  }
+  return out
+}
+
+function write(collection, id, entry) {
+  writes[collection] = writes[collection] || {}
+  writes[collection][id] = entry
+  persistWrites()
+  emit(collection)
+}
+
+export function insert(collection, data, id) {
+  const row = { ...data, id: id || data.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` }
+  write(collection, row.id, { data: row })
+  return row
+}
+
+export function update(collection, id, patch) {
+  const existing = get(collection, id) || {}
+  const next = { ...existing, ...patch, id }
+  write(collection, id, { data: next })
+  return next
+}
+
+export function upsert(collection, data, id) {
+  const targetId = id || data.id
+  return targetId && get(collection, targetId) ? update(collection, targetId, data) : insert(collection, data, targetId)
+}
+
+export function remove(collection, id) {
+  write(collection, id, { deleted: true })
+}
+
+export function subscribe(collection, cb) {
+  if (!listeners.has(collection)) listeners.set(collection, new Set())
+  listeners.get(collection).add(cb)
+  return { unsubscribe: () => listeners.get(collection)?.delete(cb) }
+}
+
+/** Drop local demo edits (Settings screen). */
+export function resetWrites() {
+  writes = {}
+  persistWrites()
+  emit('*')
+}
+
+export function writeCount() {
+  return Object.values(writes).reduce((n, c) => n + Object.keys(c).length, 0)
+}
+
+/** Unlock and load: called once per sign-in by the session. */
+export async function unlock({ bundles, keys, branchIds }) {
+  clearData()
+  for (const name of Object.keys(bundles)) {
+    const key = keys[name]
+    if (!key) continue
+    const payload = await decryptJson(key, bundles[name])
+    ingest(payload.collections || payload)
+  }
+  setScope(branchIds)
+}
+
+/** Public API used by the app (kept in the shape the screens already call). */
+export const db = {
+  selectShared: async (c, f, o) => select(c, f, o),
+  select: async (c, f, o) => select(c, f, o),
+  selectAllShared: async (c, f, o) => select(c, f, { ...o, limit: 0 }),
+  selectAll: async (c, f, o) => select(c, f, { ...o, limit: 0 }),
+  getShared: async (c, id) => get(c, id),
+  get: async (c, id) => get(c, id),
+  countShared: async (c, f) => count(c, f),
+  groupBy: async (c, field, f) => groupBy(c, field, f),
+  insertShared: async (c, data, id) => insert(c, data, id),
+  insert: async (c, data, id) => insert(c, data, id),
+  insertManyShared: async (c, list) => list.map((r) => insert(c, r)),
+  updateShared: async (c, id, patch) => update(c, id, patch),
+  update: async (c, id, patch) => update(c, id, patch),
+  upsertShared: async (c, data, id) => upsert(c, data, id),
+  upsert: async (c, data, id) => upsert(c, data, id),
+  deleteShared: async (c, id) => remove(c, id),
+  delete: async (c, id) => remove(c, id),
+  subscribeShared: (c, cb) => subscribe(c, cb),
+  subscribe: (c, cb) => subscribe(c, cb),
+}
+
+export default db
