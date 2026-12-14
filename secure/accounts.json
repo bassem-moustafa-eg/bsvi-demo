@@ -1,0 +1,639 @@
+[
+ {
+  "email": "yara.mostafa@nilegrowth.demo",
+  "nameEn": "Yara Mostafa",
+  "nameAr": "يارا مصطفى",
+  "jobTitleEn": "Performance Analyst",
+  "jobTitleAr": "محلل أداء",
+  "roleIds": [
+   "analyst"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.export",
+   "financial.view",
+   "organization.view",
+   "reports.view",
+   "reports.generate",
+   "reports.export"
+  ],
+  "scopeId": "region-cairo",
+  "scopeLabelEn": "Cairo region",
+  "scopeLabelAr": "إقليم القاهرة",
+  "branchIds": [
+   "cai-helio",
+   "cai-nasr",
+   "demo-nasrcity"
+  ],
+  "status": "active",
+  "isOwner": false,
+  "salt": "4uu4W2HcCRKbPD6By+0MXw==",
+  "wrapped": {
+   "common": {
+    "iv": "0UfQ8PVt5UoOfn/I",
+    "ct": "15MTO2keL2Y2JBJD6GwaObfpkkMP8La4IipivA6e/7SRGEIF+yQU2XzUMFOU7o3F"
+   },
+   "scope-region-cairo": {
+    "iv": "KNxve7et9Q7oVqTD",
+    "ct": "wvEFqnciT94Ja1jn7mCnlH9MC0T+n7wEqWdYeUqt3sCkoQEN3HtCnwo/wKVUGblc"
+   }
+  }
+ },
+ {
+  "email": "rana.fouad@nilegrowth.demo",
+  "nameEn": "Rana Fouad",
+  "nameAr": "رنا فؤاد",
+  "jobTitleEn": "Data Manager",
+  "jobTitleAr": "مسؤول البيانات",
+  "roleIds": [
+   "data-manager"
+  ],
+  "permissions": [
+   "organization.view",
+   "organization.edit",
+   "organization.import",
+   "organization.export",
+   "users.view",
+   "configuration.view",
+   "governance.view",
+   "reports.view"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "G138ebES590bxNqhWxztcA==",
+  "wrapped": {
+   "common": {
+    "iv": "oZ88n/9JRscJ5WEL",
+    "ct": "kyZlFIwGR2Wd5B4c65e7ZKb+t6dGYfmVjPIE8kudvGo1s+6BHYTIVTBEtFCWbu+u"
+   },
+   "scope-tenant": {
+    "iv": "BY1a6izPgC6SapIw",
+    "ct": "OiCuU9DU3qEMBCMX+3U6lHiniDQi6Sz9KoNEjGaEXVkVkKr52j3FZFJ97c+0762t"
+   }
+  }
+ },
+ {
+  "email": "nour.elsayed@nilegrowth.demo",
+  "nameEn": "Nour El-Sayed",
+  "nameAr": "نور السيد",
+  "jobTitleEn": "Tenant administrator",
+  "jobTitleAr": "مسؤول المؤسسة",
+  "roleIds": [
+   "tenant-admin"
+  ],
+  "permissions": [
+   "organization.view",
+   "organization.create",
+   "organization.edit",
+   "organization.assign",
+   "organization.deactivate",
+   "organization.import",
+   "users.view",
+   "users.create",
+   "users.invite",
+   "users.edit",
+   "users.suspend",
+   "users.roles",
+   "users.scope",
+   "roles.view",
+   "roles.create",
+   "roles.edit",
+   "roles.assign",
+   "roles.deactivate",
+   "configuration.view",
+   "configuration.edit",
+   "governance.view",
+   "governance.review",
+   "governance.audit",
+   "performance.view",
+   "performance.detail",
+   "financial.view",
+   "reports.view"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "jW9f+E0URp0NMG6/AANX3A==",
+  "wrapped": {
+   "common": {
+    "iv": "QCkdyw0O9ApOmPFm",
+    "ct": "wTvmTEGVh3Q2sKA+9IP8XeAhJG3hYOR4+ISqYtYk1/ofTisbVEvchdAnBBVyLt9Q"
+   },
+   "scope-tenant": {
+    "iv": "7lF3v5UdCxiUHWbQ",
+    "ct": "1V4t3LyMwqoLoEAt8bYU7WcwIiusf2Zc8jJArYipCYQNoKp8ChCdzHTttdPJBuU6"
+   }
+  }
+ },
+ {
+  "email": "karim.nabil@nilegrowth.demo",
+  "nameEn": "Karim Nabil",
+  "nameAr": "كريم نبيل",
+  "jobTitleEn": "Chief Financial Officer",
+  "jobTitleAr": "المدير المالي",
+  "roleIds": [
+   "cfo"
+  ],
+  "permissions": [
+   "financial.view",
+   "financial.review",
+   "financial.approve",
+   "financial.export",
+   "performance.view",
+   "performance.detail",
+   "performance.orgwide",
+   "performance.export",
+   "decisions.view",
+   "decisions.create",
+   "decisions.edit",
+   "decisions.assign",
+   "decisions.review",
+   "organization.view",
+   "users.view",
+   "reports.view",
+   "reports.generate",
+   "reports.export",
+   "reports.configure",
+   "governance.view"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "Cysm92W/I+a0vzo07l9Fsw==",
+  "wrapped": {
+   "common": {
+    "iv": "ZXZdAgMmy1mCO9T7",
+    "ct": "BS7+YvcmtTWoh8N7cOqFkLAjtkryNRCHKr7zUj19+B4sDDa/yUiFtMeAUHNSVu7B"
+   },
+   "scope-tenant": {
+    "iv": "dHTlG9DIIl0x/j9c",
+    "ct": "rJAf2GmUD47D+pL/tWOTZqMTbFExTnikxU8YP2lgbHVMzAcOQbWA4to7Uvk5FHM9"
+   }
+  }
+ },
+ {
+  "email": "hoda.fathy@nilegrowth.demo",
+  "nameEn": "Hoda Fathy",
+  "nameAr": "هدى فتحي",
+  "jobTitleEn": "Internal Auditor",
+  "jobTitleAr": "مراجع داخلي",
+  "roleIds": [
+   "internal-auditor"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.orgwide",
+   "financial.view",
+   "financial.export",
+   "decisions.view",
+   "decisions.review",
+   "organization.view",
+   "reports.view",
+   "reports.generate",
+   "reports.export",
+   "governance.view",
+   "governance.audit"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "+kIrud4xbOivk1RMpisADg==",
+  "wrapped": {
+   "common": {
+    "iv": "o8Q6tXlmZaspjGgI",
+    "ct": "kOoctjdZgMICDI11JUWhl9ZEjUupsRHqDGtAIJTP9zeUeYZuBzP7Fy45TaG99eUv"
+   },
+   "scope-tenant": {
+    "iv": "K1DR+HLQrfvI9ZB3",
+    "ct": "2X9XjT/ekFkjv5OJUvWDDyLFbeB9Lr1/6awDu3IycIpNq4IrTRSn+LMY0s8a9TNP"
+   }
+  }
+ },
+ {
+  "email": "sherif.kamal@nilegrowth.demo",
+  "nameEn": "Sherif Kamal",
+  "nameAr": "شريف كمال",
+  "jobTitleEn": "Regional Manager — Alexandria",
+  "jobTitleAr": "مدير منطقة الإسكندرية",
+  "roleIds": [
+   "regional-manager"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.export",
+   "operations.view",
+   "operations.submit",
+   "decisions.view",
+   "decisions.create",
+   "decisions.assign",
+   "organization.view",
+   "reports.view",
+   "reports.generate"
+  ],
+  "scopeId": "region-alexandria",
+  "scopeLabelEn": "Alexandria region",
+  "scopeLabelAr": "إقليم الإسكندرية",
+  "branchIds": [
+   "alx-sidi",
+   "alx-borg",
+   "demo-alx"
+  ],
+  "status": "active",
+  "isOwner": false,
+  "salt": "IZG8N1un2SBS1kSPudkctA==",
+  "wrapped": {
+   "common": {
+    "iv": "Vc1at8dJWMwBugXf",
+    "ct": "5qmJCMf6LjliAtBOzVDLb/KOXPVz+XaE5EUCtr0qBNqQPXcVmb3Zi7Nr+18/lNb4"
+   },
+   "scope-region-alexandria": {
+    "iv": "iQVb8nSYLA7hOl7/",
+    "ct": "x+MSk/cIh9nZUV6loONmwDtYdBxaZdukt0qvSayiKyw2DhKATuVcW3QyhYzHISAr"
+   }
+  }
+ },
+ {
+  "email": "mona.helal@nilegrowth.demo",
+  "nameEn": "Mona Helal",
+  "nameAr": "منى هلال",
+  "jobTitleEn": "Regional Manager — Cairo",
+  "jobTitleAr": "مدير منطقة القاهرة",
+  "roleIds": [
+   "regional-manager"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.export",
+   "operations.view",
+   "operations.submit",
+   "decisions.view",
+   "decisions.create",
+   "decisions.assign",
+   "organization.view",
+   "reports.view",
+   "reports.generate"
+  ],
+  "scopeId": "region-cairo",
+  "scopeLabelEn": "Cairo region",
+  "scopeLabelAr": "إقليم القاهرة",
+  "branchIds": [
+   "cai-helio",
+   "cai-nasr",
+   "demo-nasrcity"
+  ],
+  "status": "active",
+  "isOwner": false,
+  "salt": "y8Q2uXfTdTFAwyu0MEmBDg==",
+  "wrapped": {
+   "common": {
+    "iv": "JXr6sxjzCxhXbpL4",
+    "ct": "u14UZIL1+UAjhSnawezeWXzjW8YutKa0X8TpCk/5HvlSbEqoIA3nuo651MT91X9o"
+   },
+   "scope-region-cairo": {
+    "iv": "Tpb17sWtY6pKaHHC",
+    "ct": "8UQ6NHEjtEy6kCkDTth49c0kCQg+vezOSLbTzLyzqRXiJdKr+4rKio0w6ZSgxdtz"
+   }
+  }
+ },
+ {
+  "email": "ziad.hany@nilegrowth.demo",
+  "nameEn": "Ziad Hany",
+  "nameAr": "زياد هاني",
+  "jobTitleEn": "IT Administrator",
+  "jobTitleAr": "مسؤول تقنية المعلومات",
+  "roleIds": [
+   "it-admin"
+  ],
+  "permissions": [
+   "users.view",
+   "users.create",
+   "users.invite",
+   "users.edit",
+   "users.suspend",
+   "users.scope",
+   "roles.view",
+   "configuration.view",
+   "configuration.edit",
+   "governance.view",
+   "governance.audit"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "wXayLsabtfpfzuqiXVvxtQ==",
+  "wrapped": {
+   "common": {
+    "iv": "OLiG3LdrTCxSgRN+",
+    "ct": "W3tWzlPjYwR7ukNZk3lSm32j5E1nKA9rtLW0LPq0ifFU/9LLRj6RaKJaVQUcC6v2"
+   },
+   "scope-tenant": {
+    "iv": "KW8AurQ50N+P3eme",
+    "ct": "uLCTV9oJG1Tir7ilSOqAHludfAhbBkc0ah9rBW8+It41Y47deO2MM/z+a+CXYk4K"
+   }
+  }
+ },
+ {
+  "email": "laila.mounir@nilegrowth.demo",
+  "nameEn": "Laila Mounir",
+  "nameAr": "ليلى منير",
+  "jobTitleEn": "Risk analyst (temporary cover)",
+  "jobTitleAr": "محلل مخاطر (مؤقت)",
+  "roleIds": [
+   "analyst",
+   "internal-auditor"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.export",
+   "financial.view",
+   "organization.view",
+   "reports.view",
+   "reports.generate",
+   "reports.export",
+   "performance.orgwide",
+   "financial.export",
+   "decisions.view",
+   "decisions.review",
+   "governance.view",
+   "governance.audit"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "59oQfjcp0gtb9rJbzc1BTQ==",
+  "wrapped": {
+   "common": {
+    "iv": "T3Ew4PtZxePub7eX",
+    "ct": "ggnw+crWb6rXBeljld1Zuxu0jI8vK340zlU0faZtyJIGrIJy4a8NEIQ0lZS++CH+"
+   },
+   "scope-tenant": {
+    "iv": "Qprk6ENzDMLqqJ/N",
+    "ct": "B+c6lO1RYfIYmIEAxfCEf6CN/uRKzZAWbPsM2WMVJ0GZL8DJFPkm1udZDN3thtax"
+   }
+  }
+ },
+ {
+  "email": "tarek.salah@nilegrowth.demo",
+  "nameEn": "Tarek Salah",
+  "nameAr": "طارق صلاح",
+  "jobTitleEn": "Branch Manager — Heliopolis",
+  "jobTitleAr": "مدير فرع مصر الجديدة",
+  "roleIds": [
+   "branch-manager"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "operations.view",
+   "operations.enter",
+   "operations.submit",
+   "decisions.view",
+   "decisions.create",
+   "organization.view",
+   "reports.view"
+  ],
+  "scopeId": "loc-cai-helio",
+  "scopeLabelEn": "Heliopolis branch",
+  "scopeLabelAr": "فرع مصر الجديدة",
+  "branchIds": [
+   "cai-helio"
+  ],
+  "status": "active",
+  "isOwner": false,
+  "salt": "3cB/RvP2WHc02crMFH5U1g==",
+  "wrapped": {
+   "common": {
+    "iv": "Xt4luE9P3yXhhaOj",
+    "ct": "UhcdjvHbI5Txxuo/uijjLcWomJ+xiUStGv0AUISHay8h2/6aIbQrPlzFh7m5sVpa"
+   },
+   "scope-loc-cai-helio": {
+    "iv": "KBRbZIyUnBWtaral",
+    "ct": "3JBY9kxpll0VzJCcpf/ejSHnfTXTEHY46dedwvrMKjtlihydx8vJ1jhNKnuJ5ZEj"
+   }
+  }
+ },
+ {
+  "email": "mostafa.adel@nilegrowth.demo",
+  "nameEn": "Mostafa Adel",
+  "nameAr": "مصطفى عادل",
+  "jobTitleEn": "Finance Officer",
+  "jobTitleAr": "موظف مالي",
+  "roleIds": [
+   "finance-officer"
+  ],
+  "permissions": [
+   "financial.view",
+   "financial.enter",
+   "financial.submit",
+   "performance.view",
+   "reports.view"
+  ],
+  "scopeId": "region-cairo",
+  "scopeLabelEn": "Cairo region",
+  "scopeLabelAr": "إقليم القاهرة",
+  "branchIds": [
+   "cai-helio",
+   "cai-nasr",
+   "demo-nasrcity"
+  ],
+  "status": "active",
+  "isOwner": false,
+  "salt": "ljp+LTWbq4Jbcxpme+8zrw==",
+  "wrapped": {
+   "common": {
+    "iv": "BppdVWp6DykWrW/i",
+    "ct": "D7GRJmSo/CRO6rodqFWzUlwnmH82okj5zR6awPv1eda/OOJPyTYwngmt28MiDDm1"
+   },
+   "scope-region-cairo": {
+    "iv": "BU83JzdFRv7+u1Rr",
+    "ct": "rjTegMdXbeaSC9iYcI0u5ShYtf4qfwqsmoSuU1FiwUDHgMSb4S10z2vA1+NEhttb"
+   }
+  }
+ },
+ {
+  "email": "ahmed.sabry@nilegrowth.demo",
+  "nameEn": "Ahmed Sabry",
+  "nameAr": "أحمد صبري",
+  "jobTitleEn": "Chief Executive",
+  "jobTitleAr": "الرئيس التنفيذي",
+  "roleIds": [
+   "ceo"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.orgwide",
+   "performance.export",
+   "financial.view",
+   "financial.export",
+   "decisions.view",
+   "decisions.create",
+   "decisions.edit",
+   "decisions.approve",
+   "decisions.assign",
+   "decisions.review",
+   "organization.view",
+   "users.view",
+   "roles.view",
+   "reports.view",
+   "reports.generate",
+   "reports.export",
+   "governance.view"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "m0Z6arfa/0qvlOGfpXW2+Q==",
+  "wrapped": {
+   "common": {
+    "iv": "porFHr6gXBdDP9v+",
+    "ct": "/BcflNdtpMuqrXfLkJ1mFpNG+DHMGD9A0VhVnBKwVrH+MqxB0/NE6eup8mAOQDqn"
+   },
+   "scope-tenant": {
+    "iv": "MxSCjjxdULcCGV/l",
+    "ct": "tXeap9jAtgiGZPHlPWJj2JtRCJ0FQNwaY+ZT1SQA2LS99+1yTCaUwBNyNm7PZwGE"
+   }
+  }
+ },
+ {
+  "email": "tamer.ali@nilegrowth.demo",
+  "nameEn": "Tamer Ali",
+  "nameAr": "تامر علي",
+  "jobTitleEn": "Chief Operating Officer",
+  "jobTitleAr": "مدير العمليات",
+  "roleIds": [
+   "coo"
+  ],
+  "permissions": [
+   "performance.view",
+   "performance.detail",
+   "performance.orgwide",
+   "performance.export",
+   "operations.view",
+   "operations.enter",
+   "operations.submit",
+   "operations.approve",
+   "decisions.view",
+   "decisions.create",
+   "decisions.edit",
+   "decisions.assign",
+   "organization.view",
+   "users.view",
+   "reports.view",
+   "reports.generate",
+   "governance.view"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": false,
+  "salt": "Tl4WZrjgKILEd01fw3j9Og==",
+  "wrapped": {
+   "common": {
+    "iv": "+cLsBUZozcYi70UW",
+    "ct": "03xFTdOn/7T29zFEu9g6FhLE8GIV4b41vOfebWnkNSJBIu1942XXdOHSy6m22zJY"
+   },
+   "scope-tenant": {
+    "iv": "kV45C05ywxRfqV8t",
+    "ct": "nOlmAuAc7JPuHHjM8cRqUXxrYZeYvF7KBPnddiRchpoglLi0JVW+XinXodJC1jlB"
+   }
+  }
+ },
+ {
+  "email": "bassem.moustafa@pvm.demo",
+  "nameEn": "Bassem Moustafa",
+  "nameAr": "باسم مصطفى",
+  "jobTitleEn": "Product owner",
+  "jobTitleAr": "مالك المنتج",
+  "roleIds": [
+   "tenant-admin",
+   "ceo"
+  ],
+  "permissions": [
+   "organization.view",
+   "organization.create",
+   "organization.edit",
+   "organization.assign",
+   "organization.deactivate",
+   "organization.import",
+   "users.view",
+   "users.create",
+   "users.invite",
+   "users.edit",
+   "users.suspend",
+   "users.roles",
+   "users.scope",
+   "roles.view",
+   "roles.create",
+   "roles.edit",
+   "roles.assign",
+   "roles.deactivate",
+   "configuration.view",
+   "configuration.edit",
+   "governance.view",
+   "governance.review",
+   "governance.audit",
+   "performance.view",
+   "performance.detail",
+   "financial.view",
+   "reports.view",
+   "performance.orgwide",
+   "performance.export",
+   "financial.export",
+   "decisions.view",
+   "decisions.create",
+   "decisions.edit",
+   "decisions.approve",
+   "decisions.assign",
+   "decisions.review",
+   "reports.generate",
+   "reports.export"
+  ],
+  "scopeId": "tenant",
+  "scopeLabelEn": "Whole organisation",
+  "scopeLabelAr": "المؤسسة بالكامل",
+  "branchIds": null,
+  "status": "active",
+  "isOwner": true,
+  "salt": "Th5U+TslC2Q/lMWo90NO+g==",
+  "wrapped": {
+   "common": {
+    "iv": "+rgmuWozW2Dxkji3",
+    "ct": "zhRjls339r1v/3lBisZn0UawJRwxHUUYloVFIg7To1gJktgusoFjepUn+3GKdvKX"
+   },
+   "scope-tenant": {
+    "iv": "lG8vBSmkCwZqQki+",
+    "ct": "AEo7DCSSHrqVrdLQeuDHaOKzSb7NB5lBNJowaqWBimRlTFrHm3BYvqW17Zv4hrIZ"
+   }
+  }
+ }
+]
