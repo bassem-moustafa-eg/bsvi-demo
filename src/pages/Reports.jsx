@@ -140,8 +140,7 @@ export default function Reports() {
    * registered sector is the fallback.
    */
   const reportSectorKey = sectorProfile?.reportSetKey || sector?.id
-  const sectorReports = useMemo(() => sectorReportMenu(reportSectorKey, lang), [reportSectorKey, lang])
-  const reportList = useMemo(() => [...REPORTS, ...sectorReports], [sectorReports])
+  const sectorMenu = useMemo(() => sectorReportMenu(reportSectorKey, lang), [reportSectorKey, lang])
 
   /** The stored rows the chosen period and scope actually cover. */
   const scopedRows = useMemo(
@@ -154,6 +153,30 @@ export default function Reports() {
       ),
     [metrics, visibleBranchIds, period, branchId],
   )
+
+  /**
+   * A sector report is offered only when this period's rows can fill at least two
+   * of its columns. A sheet with one column, or none, is not a report: it is a
+   * promise the data cannot keep, so it stays out of the list instead.
+   */
+  const sectorReports = useMemo(
+    () =>
+      // Until the sector's metric definitions are in hand there is nothing to
+      // judge a report against, so the menu is shown as it is rather than emptied.
+      (!sector?.metrics?.length ? sectorMenu : sectorMenu.filter((r) => {
+        const built = buildSectorReport({
+          sectorId: reportSectorKey,
+          sector,
+          reportId: r.id,
+          rows: scopedRows,
+          branches,
+          pick,
+        })
+        return (built.cols || []).length >= 2
+      })),
+    [sectorMenu, reportSectorKey, sector, scopedRows, branches, pick],
+  )
+  const reportList = useMemo(() => [...REPORTS, ...sectorReports], [sectorReports])
 
   /** Per-outlet figures over the chosen period, straight from the reported rows. */
   const outletRows = useMemo(() => {
