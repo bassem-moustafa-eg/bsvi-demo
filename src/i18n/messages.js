@@ -1325,7 +1325,7 @@ export const messages = {
     'mem.cat.read-only-guest': 'Read-only guest',
 
     'inv.sub': 'Invite people into this tenant with a role and a scope. The invitation is delivered by e-mail or as a one-time link, bound to one address and time-limited; the person sets their own password.',
-    'inv.mailNote': 'Invitations are sent by the server through Supabase Auth: the person receives an email, sets their own password on a page of their own, and lands signed in with the role and scope chosen here. Nothing about their password passes through this screen. Supabase\'s shared mail service is rate limited to two messages an hour and may land in spam; a custom mail domain removes both limits.',
+    'inv.mailNote': 'The server creates the account and the one-time link, and the invitation email is delivered from the company sender (Brevo): the person sets their own password on a page of their own, then lands signed in with the role and scope chosen here. Nothing about their password passes through this screen. The sender allows 300 messages a day and 100 an hour, and a message can still land in spam.',
     'inv.formTitle': 'Invite members',
     'inv.formHint': 'One address per line or separated by commas. Review before anything is created.',
     'inv.emails': 'E-mail addresses',
@@ -3787,7 +3787,7 @@ export const messages = {
     'mem.cat.read-only-guest': 'زائر للقراءة فقط',
 
     'inv.sub': 'دعوة أشخاص إلى هذه المؤسسة بدور ونطاق. الرمز أحادي الاستخدام ومحدود المدة ومرتبط ببريد واحد، ولا يُخزَّن منه سوى بصمته.',
-    'inv.mailNote': 'الدعوات تُرسل من الخادم عبر Supabase Auth: تصل إلى الشخص رسالة بريد، ويكتب كلمة مروره بنفسه في صفحة خاصة به، ثم يدخل بالدور والنطاق المحددين هنا. وكلمة المرور لا تمر على هذه الشاشة. وخدمة البريد المشتركة في Supabase محدودة برسالتين في الساعة وقد تصل إلى مجلد الرسائل غير المرغوبة؛ وربط نطاق بريد خاص يرفع هذين الحدين.',
+    'inv.mailNote': 'السيرفر ينشئ الحساب والرابط مرة واحدة، والبريد بيتبعت من بريد الشركة (Brevo): الشخص يكتب كلمة مروره بنفسه في صفحة خاصة به، ثم يدخل بالدور والنطاق المحددين هنا. وكلمة المرور لا تمر على هذه الشاشة. الحد ٣٠٠ رسالة في اليوم و١٠٠ في الساعة، والرسالة لسه ممكن تروح للسبام.',
     'inv.formTitle': 'دعوة أعضاء',
     'inv.formHint': 'عنوان في كل سطر أو مفصولة بفواصل. راجع قبل إنشاء أي شيء.',
     'inv.emails': 'عناوين البريد',
