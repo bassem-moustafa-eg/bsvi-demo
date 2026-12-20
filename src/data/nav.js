@@ -66,6 +66,7 @@ export const NAV = [
       { id: 'myWorld', path: '/', icon: LayoutDashboard, live: true },
       { id: 'sector', path: '/sector', icon: Layers, live: true },
       { id: 'sectorPlaybook', path: '/sector/playbook', icon: BookOpen, live: true },
+      { id: 'glossary', path: '/glossary', icon: Ruler, live: true },
       { id: 'executive', path: '/executive', icon: LineChart, live: true },
       { id: 'performance', path: '/performance', icon: Activity, live: true },
     ],

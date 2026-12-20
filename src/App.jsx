@@ -17,6 +17,7 @@ import AppShell from './components/AppShell'
 import Login from './pages/Login'
 import ChooseSector from './pages/ChooseSector'
 import SectorPlaybook from './pages/SectorPlaybook'
+import Glossary from './pages/Glossary'
 import { useSectorPref } from './lib/sectorPref'
 
 import MyWorld from './pages/MyWorld'
@@ -162,6 +163,7 @@ function Workspace() {
                     <Route path="admin/ai" element={<AiGateway />} />
                     <Route path="sector" element={<ChooseSector inline />} />
                     <Route path="sector/playbook" element={<SectorPlaybook />} />
+                    <Route path="glossary" element={<Glossary />} />
                     <Route path="admin/tenant" element={<Tenant />} />
                     <Route path="admin/settings" element={<Settings />} />
                     <Route path="admin/brand" element={<BrandSystem />} />

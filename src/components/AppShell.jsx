@@ -33,6 +33,7 @@ import { useTerm } from '../data/SectorProvider'
 import { useTheme } from '../theme/ThemeProvider'
 import { NAV, findNavItem } from '../data/nav'
 import { navForRoles } from '../data/navByRole'
+import { Skeleton } from './Ui'
 import { useData } from '../data/DataProvider'
 import { auth } from '../lib/auth'
 import { branchRollup, deriveAlerts, alertCopy } from '../data/analytics'
@@ -845,7 +846,7 @@ export default function AppShell() {
     setNotifOpen(false)
   }, [location.pathname])
 
-  const { branches, metrics, month, error: dataError, refetch } = useData()
+  const { branches, metrics, month, loading: dataLoading, error: dataError, refetch } = useData()
   const { settings } = useGovernance()
   const alerts = useMemo(() => {
     if (!branches.length || !metrics.length || !month) return []
@@ -972,9 +973,27 @@ export default function AppShell() {
                 </button>
               </div>
             ) : null}
-            <RouteBoundary routeKey={location.pathname}>
-              <Outlet />
-            </RouteBoundary>
+            {dataLoading && !dataError && !metrics.length ? (
+              /* First hydrate: show the shape of a screen instead of empty tables.
+                 Once rows are in memory this never renders again on navigation. */
+              <div className="rise" aria-busy="true" aria-live="polite">
+                <span className="sr-only">{t('common.loading')}</span>
+                <div className="mb-5 space-y-2">
+                  <Skeleton lines={1} block className="h-7 w-56" />
+                  <Skeleton lines={1} block className="h-4 w-80" />
+                </div>
+                <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} lines={1} block className="h-24" />
+                  ))}
+                </div>
+                <Skeleton lines={1} block className="h-64" />
+              </div>
+            ) : (
+              <RouteBoundary routeKey={location.pathname}>
+                <Outlet />
+              </RouteBoundary>
+            )}
             <p className="app-footer no-print mt-8 pt-4 border-t border-[var(--line)] text-[10.5px] text-[var(--muted)] flex flex-wrap items-center gap-x-2 gap-y-1">
               {BUILD_FILE ? (
                 <>

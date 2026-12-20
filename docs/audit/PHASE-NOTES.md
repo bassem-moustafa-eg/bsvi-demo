@@ -1,0 +1,78 @@
+# Execution notes — audit roadmap
+
+Evidence for each phase of the 20 Dec 2026 audit. No secrets are recorded here;
+values are described, never printed.
+
+## Phase 0 — audit and stabilisation (done 20 Dec 2026)
+
+**Repository matches production.** `main` carries the source that produced the
+deployed build (commit `03202b9`), `gh-pages` carries the built output.
+`.env.local` and `.env.production` were untracked; `.gitignore` covers `.env*`;
+`.env.example` documents the two public client values. No history rewrite.
+
+**The blank-screen defect, reproduced then fixed.** With the vendor chunk blocked
+on the deployed build, `#root` held the boot spinner indefinitely: body text 0
+characters, no message, no retry. Fixed by `public/boot.js` (resource error,
+`vite:preloadError` with one reload then an explanation, failed dynamic import,
+12 s no-mount watchdog) plus `window.__pvmMounted` set on the first committed
+render. Re-tested with the same blocked chunk: the bilingual fallback appears and
+a clean load mounts normally.
+
+**Documentation unified.** README rewritten to describe what is deployed; the
+encrypted-static-build description and the stale "open bug" section removed.
+`ARCHITECTURE.md` added: runtime, data model, policy table, edge functions,
+deploy steps, invariants.
+
+**RLS verified against the live project** (20 Dec 2026):
+
+| Check | Result |
+| --- | --- |
+| RLS enabled | all 7 tables in `public` |
+| Policies | 9, all for `authenticated`; none for `anon` |
+| anon SELECT/INSERT on `records`, `members` | 401 `permission denied` |
+| demo guest SELECT `records` | 200, 429 rows, all `tenant_id = pvm-demo` |
+| demo guest SELECT `members` / `tenants` | 1 row each, own tenant |
+| demo guest INSERT `records` | 403, row-level security violation |
+| demo guest UPDATE visible row | 200, zero rows affected, row unchanged on re-read |
+
+**Secrets audit.** Full git history (5 commits), working tree, `public/` and the
+built bundle scanned for JWTs, `sbp_`, `ghp_`, Brevo and model keys and password
+assignments. Only the Supabase **anon** key (JWT role `anon`) appears, in the two
+env files and the bundle. No service-role key, personal access token, mailer key
+or model key anywhere.
+
+**Invitation mail.** `admin-invite` creates the account and the one-time link with
+`generateLink` (which sends nothing) and delivers the Arabic RTL message through
+Brevo from the company sender. Verified with a real invitation read from the
+recipient's inbox: subject «دعوة للانضمام إلى BSVI Technology على PVM», body
+stating inviter, company, role, link, expiry line and signature. Known limit: the
+Brevo domain is not authenticated, so the visible From is the relay address and
+replies rely on Reply-To.
+
+**Invitation expiry.** The typed "expires after (days)" value was ignored at send
+time (the policy default was sent instead). Fixed; verified with 3 days typed →
+stored `expiresAt` exactly three days out.
+
+**Invite screen copy.** Corrected in both languages: the mail goes from the
+company sender through Brevo (300/day, 100/hour), not the shared mailer at two an
+hour.
+
+## Phase 1 — UX foundation (in progress)
+
+**Role-based navigation.** `src/data/navByRole.js` maps each role to the sections
+it works in and the screen it opens on, from the audit's role table. Owner and
+tenant administrator keep all 72 screens. Verified by assertion over the map:
+every role 3–5 sections, 8–19 screens; no unknown section or item id; no screen
+left unassigned; multi-role union works; an unknown role falls back to the full
+navigation. Wired in `AppShell`; routes stay reachable and access remains decided
+by RLS.
+
+**Dictionary screen** (`/glossary`). Searchable AR/EN dictionary of the sector's
+terms, figures and cost lines, each figure with its definition, formula and the
+published source it follows. Scope toggle between the reader's sector and all
+sectors. Verified live: Arabic 5 entries for the current sector, English and
+all-sectors 58 metric entries.
+
+**States.** Error banner with retry already existed for a failed dataset; `Empty`
+exists and is used on 53 screens. Added a first-hydrate skeleton in `AppShell` so
+a slow load shows the shape of a screen instead of empty tables.
