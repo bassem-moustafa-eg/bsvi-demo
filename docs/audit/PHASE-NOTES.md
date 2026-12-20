@@ -367,3 +367,22 @@ moves the app to the sector's first screen (`#/profit`), updates the header pill
 "Pharmacies · Choose the sector again", and stores `pvm.sector = pharmacies`. The
 role filter and the sector ordering coexist: the sector decides the order and the
 first screen, the role decides which sections appear.
+
+### Phase 4 — the two-session conflict test: not done, and why
+
+The remaining Phase 4 exit criterion is a write made while offline on one device
+and reconciled on another. I could not run it honestly in this environment, so it
+is recorded as not done rather than claimed:
+
+- the cloud browser holds a signed-in session but cannot be put offline;
+- a local headless Chrome can be put offline and can type a code, but it has to
+  request the code itself to reach the code screen, and the sandbox kills a
+  background process when the shell call returns — so nothing can wait for the
+  code to arrive from the mailbox between two tool calls;
+- the sign-in code is single-use per send, so a code obtained from one send cannot
+  reliably be typed into a session that made its own.
+
+What would unblock it: a test account whose session can be seeded directly (a
+stored refresh token for a throwaway address), or permission to run one long-lived
+headless browser across a few minutes while the code is fetched. Neither is worth
+doing to his real wedding list, and no test data was written to it.
