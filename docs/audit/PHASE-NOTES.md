@@ -151,3 +151,21 @@ empty shell: it is a landing with the logo, the tagline and a phone-number entry
 text-only fetch it looks like a welcome screen, which is what the audit saw; in a
 browser the entry control is present. No defect established, and the deeper
 Lina checks (offline, sync, sharing) remain to be done in Phase 4.
+
+**Independent reconciliation of the December 2025 figures.** Three paths were run
+on the same data and compared, not assumed equal:
+
+| Path | Revenue | Cost | Profit | Margin |
+| --- | --- | --- | --- | --- |
+| Raw `branch_metrics` rows (10 reporting branches), recomputed in Python | 10,736,643 | 9,072,460 | 1,664,183 | 15.5% |
+| The app's own `summarise()` over the same rows | 10,736,643 | 9,072,460 | 1,664,183 | 15.5% |
+| `monthRows()` — the path the screens actually use, approved entries overriding imported history (18 branches) | 10,897,740 | 8,947,540 | 1,950,200 | 17.9% |
+
+The third row is what the Executive screen shows (10.9m / 8.9m / 2.0m / 17.9%),
+so the screen reconciles with its documented source and the gap to the raw rows is
+explained: nine branches have approved entries for that month and those entries,
+not the imported history, are their figures. Nothing was double counted.
+
+**Open item:** the same run gives portfolio-weighted PAR30 of 5.22%, while an
+earlier capture of the Executive screen showed 7.1%. One of the two is a different
+month or scope; it needs pinning down before the risk figure is trusted.
