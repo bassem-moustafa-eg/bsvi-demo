@@ -254,3 +254,19 @@ kept as a read-only snapshot of the deployed files and is superseded by this.
 
 The corporate site is a separate question and is being answered by the agent that
 built it, which is sending its authored source and build recipe.
+
+## Corporate site — source recovered and verified (20 Dec 2026)
+
+The agent that built the site sent its authored source (64 files, no credentials).
+`node gen/build.mjs` (Node 18+, no packages) writes `./site`. Built from the
+archive and compared with the live deployment:
+
+| File | Source build vs https://bsvi-technology.surge.sh/ |
+| --- | --- |
+| `index.html`, `pvm.html`, `lina.html`, `about.html`, `contact.html`, `request.html`, `404.html` | identical |
+| `en/index.html`, `en/pvm.html` | identical |
+| `assets/style.css`, `assets/app.js` | identical |
+
+`bassem-moustafa-eg/bsvi-site` now holds this source as its baseline (commit
+`3ea6223`); `site/` is the generated output and is ignored. From here the site is
+normal work: edit `pages/` or `src/`, rebuild, diff, deploy.
