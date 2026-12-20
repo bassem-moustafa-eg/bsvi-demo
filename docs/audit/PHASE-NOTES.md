@@ -612,3 +612,70 @@ build, after the report-centre changes: **75 of 75 rendered content**, none unde
 120 characters of body text, **no console errors and no exceptions** on any route,
 and the guest entry itself worked from the login screen. This replaces the earlier
 sweep, which ran on a build from before the report centre work.
+
+## Demo tenant: a coherent set of figures for every sector (20 Dec 2026)
+
+The demo tenant reported lending figures only, so eight of the ten sector lenses
+correctly offered no sector report and said so. That is honest but it shows a
+visitor nothing, so the demo now carries one internally consistent set of branches
+and monthly figures per sector. All of it is fictional and stays inside the demo
+tenant; every screen keeps its "بيئة تجريبية" label.
+
+**What was added** (tenant `pvm-demo`, months 2025-07 … 2025-12):
+
+| Sector | Branches | Figures per month |
+| --- | --- | --- |
+| Restaurants | 3 outlets | covers, average ticket, food and labour cost, prime cost, table turns, delivery mix, repeat guests, waste |
+| Hotels | 3 hotels | occupancy, ADR, RevPAR, F&B per occupied room, GOP margin, cost per occupied room, labour, repeat guests |
+| Retail | 3 stores | sales per m², basket, conversion, gross margin, loyalty share, stock turn, shrinkage, out of stock |
+| Wholesale | 3 depots | stock turn, inventory/collection/payable days, cash cycle, working-capital days, on-time in full, fill rate, returns |
+| Pharmacies | 3 pharmacies | prescription share and count, profit per prescription, stock turn, days of cover, expiry loss |
+| Transport and shipping | 3 hubs | shipments, on-time, failed, cash-on-delivery days, cost per shipment, route cost, fuel share, shipments per courier |
+| Manufacturing | 3 plants | units, capacity utilisation, order book, scrap, first-pass yield, defects per million, downtime, MTTR, changeovers, material cost, energy per unit, gross and net margin |
+
+**The figures tie to each other, they are not independent random numbers.** Revenue
+is covers × ticket, RevPAR is ADR × occupancy and revenue is RevPAR × rooms × days,
+revenue is seats × fare, revenue is units × price; prime cost is food plus labour;
+the cash cycle is inventory plus collection minus payable days; the industrial
+gross margin is the margin the stored direct cost implies. A validation pass over
+all 126 rows checks those identities and that every row leaves a positive operating
+margin: 0 mismatches.
+
+**The lending branches were cleaned.** They carried cross-sector leftovers
+(prescription counts, stock turn, delivery mix, occupancy) from the original mixed
+seed, which is what let a pharmacy lens show lending branches. Those fields are
+removed; the lending branches keep their portfolio, borrowers, disbursed, collected,
+due, PAR30, collection rate, revenue, cost, headcount, cash and break-even.
+
+**A branch now appears only on the sheet whose figures it reports.** A sector report
+needs two of its own figures on the branch, not one: a single shared percentage such
+as net margin was enough to put a factory on a shipping report. Verified live: the
+shipments report lists the three hubs and nothing else; the hotel reports list the
+three hotels.
+
+**Verified on the deployed build (`index-CZnwyzyd.js`), Arabic interface, one load per
+sector — every lens now offers its own reports:**
+
+| Lens | Reports offered |
+| --- | --- |
+| Lending | أداء الفروع · المحفظة المعرضة للخطر · كفاءة التحصيل · إنتاجية مسؤولي القروض |
+| Restaurants | أداء الفروع · كفاءة العمالة · التوصيل مقابل الصالة |
+| Hotels | الغرف والإشغال · السعر والإيراد للغرفة · إيراد المطاعم والإعاشة · تكلفة الغرفة المشغولة |
+| Retail | أداء المتاجر · الفاتورة والتحويل · دوران المخزون والفاقد · المبيعات للمتر المربع |
+| Wholesale | المخزون وأيام التغطية · دورة التحويل النقدي · مستوى الخدمة |
+| Pharmacies | مبيعات الصيدلية والهامش · المخزون والتغطية والصلاحية · اقتصاديات الروشتة |
+| Transport and shipping | أداء الشحنات · التسليم في الموعد والفشل · تكلفة الشحنة · إنتاجية المندوبين |
+| Manufacturing | الإنتاج والطاقة · الجودة والهالك · الصيانة والتوقف · تكلفة المواد والتحويل |
+| Multi-branch | مساهمة الفروع · النمو والإنتاجية · التعادل لكل فرع |
+| Single-branch | النتيجة الشهرية · الكاش ومدة التغطية · التعادل |
+
+**What this changes elsewhere:** the demo tenant now reports 39 branches instead of
+18, and the company totals on the executive screens include the new sectors, so the
+December reconciliation table earlier in this file describes the lending branches
+only, not the whole demo tenant. The demo is a demonstration environment; its totals
+are illustrative, and every screen says so.
+
+**Generator:** `/downloads/pvm/demo-seed/gen.py` (deterministic, fixed seed) writes
+`branches.json` and `metrics.json`; the rows were written into the `records`
+collection with the same wrapper the existing seeded rows use. Re-running it
+reproduces the same numbers.
