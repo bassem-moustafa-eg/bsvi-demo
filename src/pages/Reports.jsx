@@ -634,7 +634,7 @@ export default function Reports() {
             <p className="text-[10.5px] text-[var(--muted)] mb-2">
               {lang === 'ar'
                 ? `تقارير ${sectorProfile?.ar || ''} تحتاج أرقامًا لا يبلّغ عنها أي ${'فرع'} بعد، فلم تُعرض. التقارير أعلاه مبنية على الأرقام المخزَّنة فعلًا.`
-                : `The ${sectorProfile?.en || ''} reports need figures no branch reports yet, so they are not offered. The reports above are built from the figures that are actually stored.`}
+                : `The ${sectorProfile?.en || ''} report set needs figures no branch reports yet, so it is not offered. The reports above are built from the figures that are actually stored.`}
             </p>
           ) : null}
 
