@@ -392,27 +392,63 @@ doing to his real wedding list, and no test data was written to it.
 The sector report set was listed from the sector's definition alone, so a report
 could open with one column of numbers and the rest empty. The menu now builds each
 sector report against the rows actually in scope for the chosen period and scope,
-and keeps only the reports that can fill at least two columns. A thin sheet is not
-a report; it is a promise the data cannot keep.
+and keeps a report only when it can fill **two of its own figures, at least one of
+which is not the shared revenue/profit/margin trio**. A sheet that prints the same
+three columns under a different heading is not a sector report.
 
-The first version of this filtered against the sector's metric definitions before
-they had loaded, and emptied the whole sector part of the menu on a cold load. The
-filter now waits for the definitions and shows the unfiltered set until they are
-in hand, so the menu is never emptied.
+Two things were wrong in the first version of this and both are fixed:
 
-Verified on the deployed build (`index-4X4I6rp2.js`) at 390×844, signed in as the
-owner, one full page load per sector:
+- it judged the reports against the *company's* metric registry, which is a stored
+  row and can be absent, so on the demo tenant the guard never armed and the menu
+  stayed unfiltered. It now judges against the sector's own pack
+  (`SECTOR_SPECS`), which is a definition and always in hand — so no wait, and no
+  empty menu;
+- it counted the branch name and the month count as columns, so a report with one
+  real figure passed.
+
+**Every column now has a label in both languages.** 62 of the 86 fields the sector
+report sets print had no entry in the label table, so they would have reached the
+screen as their own id (`ontime_pct`, `fb_attach`). All 86 now carry an English and
+an Arabic label and a kind (money, percent, number, decimal).
+
+**A figure is found under the name the entry form used.** The lending rows store
+`collectionRate`, `disbursed` and `clients` where the report set says
+`collection_rate`, `disbursement` and `active_borrowers`, so those columns were
+dropped for being spelled the other way. Four alias pairs now resolve the stored
+name, and a column is never lost to spelling.
+
+**Single-branch pack** had one entry type. It now has three: the monthly line, a
+cash movement (date, direction, amount, method, reference) and a recurring
+commitment (line, amount, due date, frequency, status).
+
+Verified on the deployed build (`index-D9Rb7gkW.js`) at 390×844, owner session,
+one full page load per sector:
 
 | Sector chosen | Sector reports offered |
 | --- | --- |
-| Pharmacies | Pharmacy sales and margin · Stock, cover and expiry · Prescription economics |
-| Hotels | Rooms and occupancy · Rate and RevPAR · Food and beverage attach · Cost per occupied room |
-| Retail | Store performance · Basket and conversion · Stock turn and shrinkage · Sales per square metre |
-| Restaurants | Outlet performance · Labour efficiency · Delivery versus dine-in |
-| Wholesale | Stock and days of cover · Cash conversion cycle · Service level |
-| Transport | Consignment performance · On-time and failed delivery · Cost per shipment · Courier productivity |
+| Lending (the demo tenant's own sector) | Branch performance · Portfolio at risk · Collection efficiency · Officer productivity |
+| Pharmacies | none — the note below the selector explains why, in Arabic, RTL |
+| Hotels | none — same note |
 
-Each list carries the base reports (executive summary, financial position, revenue,
-expenses, budget versus actual, location contribution, approval ageing, operational
-records, data quality, tasks, access and governance, audit history) ahead of the
-sector set, and no sector shows another sector's reports. No menu was emptied.
+The note reads «تقارير صيدليات تحتاج أرقامًا لا يبلّغ عنها أي فرع بعد، فلم تُعرض.
+التقارير أعلاه مبنية على الأرقام المخزَّنة فعلًا.» and its English twin is served
+in the English interface. The base reports (executive summary, financial position,
+revenue, expenses, budget versus actual, location contribution, approval ageing,
+operational records, data quality, tasks, access and governance, audit history)
+stay in every sector, because they read fields every tenant reports.
+
+### Sector pack acceptance check
+
+`scripts/check-sectors.mjs` walks all ten packs and holds each to the same bar: a
+word for every figure, a formula and a published source behind it, an Arabic label
+written in Arabic on every line, entry types an operator can fill, report columns
+that all carry a label, and a report that carries at least one figure of its own.
+Run: `node scripts/check-sectors.mjs`. Result on this build: **10 packs, 0
+failures**, 6 warnings (the multi-branch and single-branch packs' reports are
+deliberately built on the shared revenue/cost/profit figures, which is what those
+packs are for).
+
+**Open item for the owner (not a defect):** the demo tenant reports lending
+figures only, so the eight other sector lenses offer no sector report and say so.
+Making the demo show each sector's own reports needs sample rows per sector in the
+demo tenant, which is a seeding decision, not a code fix.
