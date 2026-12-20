@@ -11,6 +11,7 @@ import { alertCopy, deriveAlerts, prevMonth, TOLERANCE } from '../data/analytics
 import { comparable, useMonthSource } from '../data/monthSource'
 import { useSector } from '../data/SectorProvider'
 import { sectorAlerts } from '../data/sectorAnalytics'
+import { basisFor } from '../data/thresholdBasis'
 
 const tone = { critical: 'neg', warning: 'warn', info: 'info' }
 
@@ -25,7 +26,7 @@ function SeverityIcon({ severity }) {
 }
 
 export default function EarlyWarning() {
-  const { t, fmt, pick } = useLocale()
+  const { t, fmt, pick, lang } = useLocale()
   const { branches, metrics, month, months, setMonth, loading } = useData()
   const src = useMonthSource()
   const { settings } = useGovernance()
@@ -137,6 +138,7 @@ export default function EarlyWarning() {
                 <div>
                   {group.items.map((alert) => {
                     const copy = alertCopy(alert, t, fmt, pick)
+                    const basis = alert.kind === 'sector' ? basisFor(thresholds, alert.metricId, lang) : null
                     return (
                       <div key={alert.id} className="px-4 py-3 border-b border-[#eef2f6] last:border-0">
                         <div className="flex items-start gap-2">
@@ -149,6 +151,18 @@ export default function EarlyWarning() {
                               </Badge>
                             </div>
                             <p className="text-[11.5px] text-[var(--muted)] mt-0.5 leading-snug">{copy.body}</p>
+                            {basis ? (
+                              <p className="text-[10px] text-[var(--muted)] mt-1 leading-snug" title={basis.basis}>
+                                {t('ew.benchmark')}:{' '}
+                                {basis.src ? (
+                                  <a href={basis.src} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-[var(--ink)]">
+                                    {basis.name || basis.src}
+                                  </a>
+                                ) : (
+                                  basis.name
+                                )}
+                              </p>
+                            ) : null}
                             <div className="mt-1.5 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] px-2 py-1.5">
                               <div className="text-[9.5px] font-semibold uppercase tracking-[0.07em] text-[var(--muted)]">
                                 {t('common.recommended')}
