@@ -270,3 +270,31 @@ archive and compared with the live deployment:
 `bassem-moustafa-eg/bsvi-site` now holds this source as its baseline (commit
 `3ea6223`); `site/` is the generated output and is ignored. From here the site is
 normal work: edit `pages/` or `src/`, rebuild, diff, deploy.
+
+## Phase 4 — Lina, what the app actually has (20 Dec 2026)
+
+Read from the `gh-pages` source and from the live app signed in at a phone-sized
+viewport:
+
+**Sections in the menu:** الرئيسية · جهازي · الميزانية · شهر العسل · تجار نشتري منهم
+· الضمان وصور الفواتير · قائمة المنقولات · بعد جوازنا · حاجات هنحتاجها بعد الجواز ·
+اضافه شريك · أنا تاجر · الشكاوى والاقتراحات · الإعدادات · ضيف بند.
+
+Against the roadmap's Phase 4 list: preparation (`جهازي`, `قائمة المنقولات`),
+budget (`الميزانية`), purchases (`تجار نشتري منهم`), warranties (`الضمان وصور
+الفواتير`), sharing (`اضافه شريك`), storage and offline (local-first storage plus
+the service worker). Gold is not a separate section: it lives inside
+`قائمة المنقولات` (11 entries mention ذهب in the list data).
+
+**Storage:** data is local per wedding list — `lina.app.v2:<list-id>` in
+localStorage, one key per list (four lists in this session, 344–1,079 bytes each)
+— and synced to the Supabase project `avscreodkuvxhujsynmr`.
+
+**Offline, tested:** at 390×844 with the service worker active, the network was
+cut entirely and the page reloaded. The shell still rendered and the entry field
+was still there (identical body text online and offline). What is *not* tested is
+the roadmap's exit criterion — writing while offline and reconciling on reconnect,
+and two devices editing the same list.
+
+**Not done, deliberately:** no bulk edit of `lina.js`, and no test item added to
+the account's real wedding list.
