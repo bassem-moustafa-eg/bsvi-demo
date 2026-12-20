@@ -452,3 +452,52 @@ packs are for).
 figures only, so the eight other sector lenses offer no sector report and say so.
 Making the demo show each sector's own reports needs sample rows per sector in the
 demo tenant, which is a seeding decision, not a code fix.
+
+## Corporate site — Phase 7 work on the source (20 Dec 2026)
+
+Worked in `bassem-moustafa-eg/bsvi-site` on the baseline committed from the
+deployed files. **Nothing was published**: the site on surge is still the version
+that was live, and publishing is the owner's step (`RELEASE.md` says how, and how
+to roll back).
+
+**Defect found and fixed — the language switcher went the wrong way.** On every
+page the switcher carried the *current* language's label and pointed at the
+*current* language's page: on the Arabic home page it said "AR" and linked to
+`../index.html`, which is the Arabic home page again, so there was no way to reach
+the English site from the Arabic one, and the English pages said "EN" while
+opening Arabic. It now names the other language, links to the same page on the
+other side, and carries `hreflang`, `lang` and `dir` for it. The 404 page has no
+twin, so its switcher goes to the other language's home.
+
+**English descriptions were longer than a search result shows.** Three pages were
+171–185 characters; they are now 165–170, with the meaning kept.
+
+**404 page asks not to be indexed** (`noindex`) and is kept out of the sitemap.
+
+**Automated smoke test added** — `gen/smoke.mjs`, run after `gen/build.mjs`. It
+holds the built site to: a title, a description within search length, a canonical
+URL on the site's own origin, exactly one H1, `lang` and `dir`, alt text on every
+image, `aria-hidden` on every decorative one, an `og:image` that exists, structured
+data that parses and names its type, every internal link and anchor resolving to a
+file that exists, both language alternates present, the sitemap and the built pages
+agreeing in both directions, and `robots.txt` pointing at the sitemap.
+
+Result on the current build: **13 pages, 461 checks, 0 failures.** Run before the
+change it failed 11 times (the switcher links, three long descriptions, the 404).
+
+**Two documents added to the repository** for the launch phase: `RELEASE.md`
+(build, smoke, publish, verify, and a rollback that restores the whole `site/`
+directory from the last published commit, ending with stating plainly what the
+live site serves) and `ANALYTICS.md` (the event plan for demo opens, Lina starts,
+contact and demo-request submissions, with no personal data, no cross-site
+identifiers and no tracking until the owner decides and the privacy page names the
+provider). No analytics are installed.
+
+Already in place from earlier work and verified again by the smoke test: canonical
+URLs, `hreflang` for `ar`, `en` and `x-default`, Open Graph and Twitter metadata
+with an existing image, Organization structured data on the home page and
+SoftwareApplication on both product pages, `robots.txt` and a sitemap that lists
+all twelve pages with their alternates.
+
+**Not verified visually.** The site is not published, so the built pages were
+checked as files and links, not rendered. Rendering belongs to the publish step.
