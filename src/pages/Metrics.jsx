@@ -39,6 +39,18 @@ export default function Metrics() {
     const c = METRIC_CATEGORIES.find((x) => x.id === id)
     return c ? pick(c, 'label') : id || '—'
   }
+  // A zero target is not a target unless someone stated it. Net profit's zero is
+  // break-even; any other zero with no stated basis reads as "no target set",
+  // which is what the reader needs to know before judging the figure.
+  const targetText = (m) => {
+    if (!m) return '—'
+    if (m.targetBasis === 'breakEven') return t('mtr.breakEven')
+    if (m.targetBasis === 'none' || m.target == null || (Number(m.target) === 0 && m.targetBasis !== 'stated')) return t('mtr.noTarget')
+    const unit = String(m.unit || '')
+    if (unit.includes('%')) return fmt.pct(Number(m.target), 1)
+    if (unit === 'count') return fmt.num(Number(m.target))
+    return fmt.money(Number(m.target))
+  }
   const unitLabel = (id) => {
     const u = METRIC_UNITS.find((x) => x.id === id)
     return u ? pick(u, 'label') : id || '—'
@@ -191,6 +203,11 @@ export default function Metrics() {
                     : `${t('mtr.good')} ${fmt.pct(selected.thresholdGood, 0)} · ${t('mtr.warn')} ${fmt.pct(selected.thresholdWarn, 0)}`,
                 ],
                 [t('mtr.colClass'), t(`mtr.class.${selected.classification || 'internal'}`)],
+                [t('mtr.target'), targetText(selected)],
+                [t('mtr.weighting'), selected.weightingField || '—'],
+                [t('mtr.missing'), t(`mtr.missing.${selected.missingDataBehavior || 'excluded'}`)],
+                [t('mtr.refresh'), selected.refreshAt || '—'],
+                [t('mtr.effective'), selected.effectiveTo ? `${selected.effectiveFrom || '—'} → ${selected.effectiveTo}` : `${selected.effectiveFrom || '—'} →`],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 py-1.5">
                   <dt className="text-[var(--muted)] shrink-0">{k}</dt>

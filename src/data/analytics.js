@@ -20,6 +20,8 @@ function blank() {
     disbursed: 0,
     clients: 0,
     collectionWeighted: 0,
+    collected: 0,
+    due: 0,
     parWeighted: 0,
     metricSums: {},
     metricCounts: {},
@@ -36,6 +38,10 @@ function accumulate(acc, row) {
   acc.disbursed += num(row.disbursed)
   acc.clients += num(row.clients)
   acc.collectionWeighted += num(row.collectionRate) * portfolio
+  // Where a row states what was collected and what was due, the collection rate
+  // is the ratio of those two sums, not a weighted average of branch rates.
+  acc.collected += num(row.collected)
+  acc.due += num(row.due)
   acc.parWeighted += num(row.par30) * portfolio
   // Every other numeric column a sector reports is carried through, so a
   // sector's own metrics (covers, food cost, occupancy, tonnage) reach the
@@ -68,7 +74,8 @@ function accumulate(acc, row) {
  * labelled as such rather than passed off as a portfolio figure.
  */
 const RATIO_OF_SUMS = {
-  collectionRate: (acc) => (acc.portfolio > 0 ? (acc.collectionWeighted / acc.portfolio) : null),
+  collectionRate: (acc) =>
+    acc.due > 0 ? (acc.collected / acc.due) * 100 : acc.portfolio > 0 ? (acc.collectionWeighted / acc.portfolio) : null,
   par30: (acc) => (acc.portfolio > 0 ? (acc.parWeighted / acc.portfolio) : null),
   // gross_margin_pct is deliberately NOT here: the seeded percentages do not
   // reconcile with (revenue − directCost) / revenue (mean 9.5% vs 63.3% on the

@@ -103,3 +103,21 @@ shown.
 conversion): the denominator behind `otif_pct`, `fill_rate_pct`, `returns_pct`,
 `expiry_pct`, `rx_share_pct` and `like_for_like_pct`; the base of
 `gross_margin_pct`; and whether `cm_ratio_pct` shares that base.
+
+**Collection rate redefined and re-based.** It was `SUM(rate × portfolio) / SUM(portfolio)`,
+a weighted mean of branch rates. Rows now carry `collected` and `due` for the same
+period, and the aggregate is `SUM(collected) / SUM(due) × 100` — the ratio of sums
+the audit asks for. The registry entry states the basis: principal plus interest,
+prepayments counted in the period received, arrears in the period they fell due,
+rescheduled amounts once at their new due date. On the December 2025 demo rows the
+two methods agree (93.15% weighted vs 93.15% ratio-of-sums) because `collected` was
+derived from the reported rate and portfolio; the point is that the shape is now
+right for real cash and due amounts. Branch mean on the same rows: 91.20%, which is
+what the old headline was not.
+
+**Two gap metrics added** to the lending registry (both tenants): `writeoff_ratio`
+(value written off ÷ average gross portfolio, period convention stated) and `oss`
+(operating revenue ÷ financial expense + loan-loss provision + operating expense,
+with an approved-alternative convention noted). Neither is computed yet — the
+postings they need are not reported — so both are marked `shownAsGap` with a
+`none` target rather than being approximated.
