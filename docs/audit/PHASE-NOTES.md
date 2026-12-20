@@ -121,3 +121,8 @@ what the old headline was not.
 with an approved-alternative convention noted). Neither is computed yet — the
 postings they need are not reported — so both are marked `shownAsGap` with a
 `none` target rather than being approximated.
+
+**Data coverage is stated before any comparison.** A chip in the shell reads
+"N of M branches reporting" for the selected month, with the missing branches
+named on click and a line saying they are not estimated or filled in. Verified
+live on the December 2025 demo month: "10 of 18 branches reporting".

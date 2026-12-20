@@ -34,6 +34,7 @@ import { useTheme } from '../theme/ThemeProvider'
 import { NAV, findNavItem } from '../data/nav'
 import { navForRoles } from '../data/navByRole'
 import { Skeleton } from './Ui'
+import DataCoverage from './DataCoverage'
 import { useData } from '../data/DataProvider'
 import { auth } from '../lib/auth'
 import { branchRollup, deriveAlerts, alertCopy } from '../data/analytics'
@@ -961,6 +962,9 @@ export default function AppShell() {
         </header>
 
         <DemoDataBanner />
+        <div className="mx-auto w-full max-w-[1420px] px-4 md:px-7 pt-3">
+          <DataCoverage />
+        </div>
 
         <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1420px] px-4 md:px-7 py-5 md:py-7 pb-16 md:pb-10">
