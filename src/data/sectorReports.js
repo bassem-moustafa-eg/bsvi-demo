@@ -279,13 +279,25 @@ export function buildSectorReport({ sectorId, sector, reportId, rows, branches, 
   // cell counts as "not stored": null, undefined, empty text and NaN all mean
   // the branch has no record for that field, and none of them may be printed as
   // a figure or silently dropped from the note under the table.
+  /**
+   * A branch belongs on this sheet only if it reports something the sheet is
+   * about. Revenue alone would put every branch in the company on every sector's
+   * report; a branch that carries none of the sheet's own figures is not part of
+   * that business and is left off it.
+   */
+  const SHARED_FIELDS = new Set(['revenue', 'profit', 'margin', 'directCost', 'opex'])
+  const ownFields = def.fields.filter((f) => !SHARED_FIELDS.has(f))
+  const onThisSheet = ownFields.length
+    ? out.filter((r) => ownFields.some((f) => r[f] !== undefined && r[f] !== null && Number.isFinite(Number(r[f]))))
+    : out
+
   const isStored = (v) =>
     v !== null &&
     v !== undefined &&
     v !== '' &&
     !(typeof v === 'number' && !Number.isFinite(v)) &&
     !(typeof v === 'string' && ['NaN', 'null', 'undefined', '-'].includes(v.trim()))
-  const present = def.fields.filter((f) => out.some((r) => isStored(r[f])))
+  const present = def.fields.filter((f) => onThisSheet.some((r) => isStored(r[f])))
   // One naming rule for both the column head and the "nothing stored yet" note,
   // so a field id can never reach the screen where a label belongs.
   const labelFor = (f) => {
@@ -309,11 +321,11 @@ export function buildSectorReport({ sectorId, sector, reportId, rows, branches, 
   ]
 
   const sortKey = present.includes(def.sort) ? def.sort : 'revenue'
-  out.sort((a, b) => (def.desc ? (b[sortKey] || 0) - (a[sortKey] || 0) : (a[sortKey] || 0) - (b[sortKey] || 0)))
+  onThisSheet.sort((a, b) => (def.desc ? (b[sortKey] || 0) - (a[sortKey] || 0) : (a[sortKey] || 0) - (b[sortKey] || 0)))
   // The note names every column where some branch has no stored figure, so a
   // dash in the table always has its reason printed under it.
-  const note = def.fields.filter((f) => out.some((r) => !isStored(r[f]))).map(labelFor)
-  return { cols, rows: out, note }
+  const note = def.fields.filter((f) => onThisSheet.some((r) => !isStored(r[f]))).map(labelFor)
+  return { cols, rows: onThisSheet, note }
 }
 
 export const sectorReportIds = new Set(
