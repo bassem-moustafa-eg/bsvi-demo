@@ -933,6 +933,8 @@ export const SECTOR_SPECS = {
     ],
     entries: [
       { id: 'month', ar: 'بند شهري', en: 'Monthly line', fieldsAr: 'الشهر، البند، المبلغ، النوع (إيراد/تكلفة/مصروف)', fieldsEn: 'Month, line, amount, type (revenue/cost/expense)' },
+      { id: 'cash', ar: 'حركة كاش', en: 'Cash movement', fieldsAr: 'التاريخ، النوع (تحصيل/سداد)، المبلغ، الوسيلة (كاش/محفظة/بنك)، المرجع', fieldsEn: 'Date, direction (receipt/payment), amount, method (cash/wallet/bank), reference' },
+      { id: 'commitment', ar: 'التزام متكرر', en: 'Recurring commitment', fieldsAr: 'البند، المبلغ، تاريخ الاستحقاق، التكرار (شهري/ربع سنوي)، الحالة', fieldsEn: 'Line, amount, due date, frequency (monthly/quarterly), status' },
     ],
   },
 

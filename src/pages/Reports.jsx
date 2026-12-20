@@ -29,6 +29,7 @@ import {
 import { branchRollup } from '../data/analytics'
 import { sectorReportMenu, buildSectorReport, sectorReportIds } from '../data/sectorReports'
 import { sectorById } from '../data/sectorProfiles'
+import { SECTOR_SPECS } from '../data/sectorSpecs'
 import { useSectorPref } from '../lib/sectorPref'
 import { useMonthSource } from '../data/monthSource'
 import { FLAT_NAV } from '../data/nav'
@@ -140,6 +141,12 @@ export default function Reports() {
    * registered sector is the fallback.
    */
   const reportSectorKey = sectorProfile?.reportSetKey || sector?.id
+  /**
+   * The pack the report set belongs to. It is a definition, not a stored row, so
+   * it is always in hand: a sector report can be judged against its own figures
+   * on the first paint, without waiting for the company's registry to load.
+   */
+  const reportSectorSpec = SECTOR_SPECS[sectorProfile?.id || sector?.id] || null
   const sectorMenu = useMemo(() => sectorReportMenu(reportSectorKey, lang), [reportSectorKey, lang])
 
   /** The stored rows the chosen period and scope actually cover. */
@@ -163,18 +170,23 @@ export default function Reports() {
     () =>
       // Until the sector's metric definitions are in hand there is nothing to
       // judge a report against, so the menu is shown as it is rather than emptied.
-      (!sector?.metrics?.length ? sectorMenu : sectorMenu.filter((r) => {
+      (!reportSectorSpec?.metrics?.length ? sectorMenu : sectorMenu.filter((r) => {
         const built = buildSectorReport({
           sectorId: reportSectorKey,
-          sector,
+          sector: reportSectorSpec,
           reportId: r.id,
           rows: scopedRows,
           branches,
           pick,
         })
-        return (built.cols || []).length >= 2
+        // A sheet needs two of its own figures, and at least one that is not the
+        // shared revenue/profit/margin trio: otherwise every sector's report is
+        // the same three columns with a different heading on top.
+        const filled = (built.cols || []).filter((c) => c.id !== 'branch' && c.id !== 'n')
+        const SHARED = new Set(['revenue', 'profit', 'margin'])
+        return filled.length >= 2 && filled.some((c) => !SHARED.has(c.id))
       })),
-    [sectorMenu, reportSectorKey, sector, scopedRows, branches, pick],
+    [sectorMenu, reportSectorKey, reportSectorSpec, scopedRows, branches, pick],
   )
   const reportList = useMemo(() => [...REPORTS, ...sectorReports], [sectorReports])
 
@@ -494,11 +506,11 @@ export default function Reports() {
     }
 
     if (sectorReportIds.has(report)) {
-      return buildSectorReport({ sectorId: reportSectorKey, sector, reportId: report, rows: scopedRows, branches, pick })
+      return buildSectorReport({ sectorId: reportSectorKey, sector: reportSectorSpec, reportId: report, rows: scopedRows, branches, pick })
     }
 
     return { cols: [], rows: [] }
-  }, [report, entries, branches, metrics, month, period, branchId, finance, work.tasks, work.summary, visibleBranchIds, visibleUsers, roles, audit, respQ.data, fmt, lang, w, outletRows, scopedRows, sector, pick])
+  }, [report, entries, branches, metrics, month, period, branchId, finance, work.tasks, work.summary, visibleBranchIds, visibleUsers, roles, audit, respQ.data, fmt, lang, w, outletRows, scopedRows, reportSectorSpec, pick])
 
   const activeReport = reportList.find((r) => r.id === report) || reportList[0]
   const reportTitle = (r) => (lang === 'ar' ? r.titleAr || r.title : r.title) || w(r.titleKey)
@@ -617,6 +629,14 @@ export default function Reports() {
               ]}
             />
           </div>
+
+          {sectorMenu.length > 0 && sectorReports.length === 0 ? (
+            <p className="text-[10.5px] text-[var(--muted)] mb-2">
+              {lang === 'ar'
+                ? `تقارير ${sectorProfile?.ar || ''} تحتاج أرقامًا لا يبلّغ عنها أي ${'فرع'} بعد، فلم تُعرض. التقارير أعلاه مبنية على الأرقام المخزَّنة فعلًا.`
+                : `The ${sectorProfile?.en || ''} reports need figures no branch reports yet, so they are not offered. The reports above are built from the figures that are actually stored.`}
+            </p>
+          ) : null}
 
           <p className="text-[10.5px] text-[var(--muted)] mb-2">
             {w('wk.rep.period')}: {period === 'all' ? w('wk.rep.allPeriods') : fmt.monthLabel(period)} ·{' '}

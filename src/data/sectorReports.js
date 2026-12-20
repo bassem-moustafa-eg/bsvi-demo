@@ -109,6 +109,89 @@ const FIELD_LABELS = {
   cm_ratio_pct: { en: 'Contribution margin', ar: 'هامش المساهمة', kind: 'pct' },
   break_even: { en: 'Break-even revenue', ar: 'إيراد التعادل', kind: 'money' },
   like_for_like_pct: { en: 'Like-for-like growth', ar: 'النمو المماثل', kind: 'pct' },
+  // ── Lending ────────────────────────────────────────────────
+  portfolio: { en: 'Portfolio outstanding', ar: 'المحفظة القائمة', kind: 'money' },
+  par30: { en: 'Portfolio at risk > 30 days', ar: 'التعثر أكثر من 30 يوم', kind: 'pct' },
+  active_borrowers: { en: 'Active borrowers', ar: 'عملاء نشطون', kind: 'num' },
+  disbursement: { en: 'Disbursed', ar: 'المصروف', kind: 'money' },
+  collection_rate: { en: 'Collection rate', ar: 'نسبة التحصيل', kind: 'pct' },
+  net_margin: { en: 'Net margin', ar: 'الهامش الصافي', kind: 'pct' },
+  branch_productivity: { en: 'Branch productivity', ar: 'إنتاجية الفرع', kind: 'num' },
+  cost_per_loan: { en: 'Cost per loan', ar: 'تكلفة القرض', kind: 'money' },
+  // ── Restaurants ────────────────────────────────────────────
+  covers: { en: 'Covers', ar: 'عدد الضيوف (كوفر)', kind: 'num' },
+  avg_ticket: { en: 'Average ticket', ar: 'متوسط الفاتورة', kind: 'money' },
+  food_cost_pct: { en: 'Food cost', ar: 'تكلفة المأكولات', kind: 'pct' },
+  labour_pct: { en: 'Labour cost', ar: 'تكلفة العمالة', kind: 'pct' },
+  prime_cost_pct: { en: 'Prime cost', ar: 'التكلفة الأساسية', kind: 'pct' },
+  table_turns: { en: 'Table turns', ar: 'دوران الطاولة', kind: 'dec' },
+  delivery_mix: { en: 'Delivery share', ar: 'نسبة التوصيل', kind: 'pct' },
+  repeat_guests: { en: 'Repeat guests', ar: 'الضيوف المتكررون', kind: 'pct' },
+  waste_pct: { en: 'Waste', ar: 'الهالك', kind: 'pct' },
+  // ── Retail ─────────────────────────────────────────────────
+  basket_size: { en: 'Basket size', ar: 'حجم السلة', kind: 'dec' },
+  conversion: { en: 'Conversion', ar: 'نسبة التحويل', kind: 'pct' },
+  gross_margin: { en: 'Gross margin', ar: 'الهامش الإجمالي', kind: 'pct' },
+  loyalty_share: { en: 'Loyalty share', ar: 'نسبة مشتريات العملاء الدائمين', kind: 'pct' },
+  shrinkage_pct: { en: 'Shrinkage', ar: 'الفاقد', kind: 'pct' },
+  out_of_stock: { en: 'Out of stock', ar: 'نسبة النفاد', kind: 'pct' },
+  sales_per_sqm: { en: 'Sales per m²', ar: 'المبيعات للمتر المربع', kind: 'money' },
+  // ── Hotels ─────────────────────────────────────────────────
+  occupancy: { en: 'Occupancy', ar: 'نسبة الإشغال', kind: 'pct' },
+  adr: { en: 'Average daily rate', ar: 'متوسط سعر الغرفة', kind: 'money' },
+  revpar: { en: 'Revenue per available room', ar: 'الإيراد لكل غرفة متاحة', kind: 'money' },
+  fb_attach: { en: 'Food and beverage per occupied room', ar: 'إيراد المطاعم لكل غرفة مشغولة', kind: 'money' },
+  gop_margin: { en: 'GOP margin', ar: 'هامش الربح التشغيلي للفندق', kind: 'pct' },
+  cpor: { en: 'Cost per occupied room', ar: 'تكلفة الغرفة المشغولة', kind: 'money' },
+  // ── Shipping and logistics ─────────────────────────────────
+  shipments: { en: 'Shipments', ar: 'عدد الشحنات', kind: 'num' },
+  ontime_pct: { en: 'On time', ar: 'التسليم في الموعد', kind: 'pct' },
+  failed_pct: { en: 'Failed delivery', ar: 'نسبة فشل التسليم', kind: 'pct' },
+  cod_days: { en: 'Cash-on-delivery days', ar: 'أيام تحصيل الدفع عند الاستلام', kind: 'dec' },
+  cost_per_shipment: { en: 'Cost per shipment', ar: 'تكلفة الشحنة', kind: 'money' },
+  route_cost: { en: 'Route cost', ar: 'تكلفة الخط', kind: 'money' },
+  fuel_pct: { en: 'Fuel share', ar: 'نسبة الوقود', kind: 'pct' },
+  shipments_per_courier: { en: 'Shipments per courier', ar: 'شحنات لكل مندوب', kind: 'dec' },
+  // ── Manufacturing ──────────────────────────────────────────
+  units_produced: { en: 'Units produced', ar: 'الوحدات المنتجة', kind: 'num' },
+  capacity_utilisation: { en: 'Capacity utilisation', ar: 'نسبة استخدام الطاقة', kind: 'pct' },
+  order_book: { en: 'Order book', ar: 'دفتر الطلبات', kind: 'money' },
+  scrap_pct: { en: 'Scrap', ar: 'الهالك', kind: 'pct' },
+  fpy_pct: { en: 'First-pass yield', ar: 'الإنتاج السليم من أول مرة', kind: 'pct' },
+  defect_ppm: { en: 'Defects per million', ar: 'العيوب لكل مليون', kind: 'num' },
+  downtime_pct: { en: 'Downtime', ar: 'نسبة التوقف', kind: 'pct' },
+  mttr_hours: { en: 'Mean time to repair', ar: 'متوسط زمن الإصلاح', kind: 'dec' },
+  work_orders_closed: { en: 'Work orders closed', ar: 'أوامر شغل مغلقة', kind: 'num' },
+  changeover_min: { en: 'Changeover minutes', ar: 'دقائق التحويل', kind: 'dec' },
+  material_cost_pct: { en: 'Material cost', ar: 'تكلفة المواد', kind: 'pct' },
+  energy_per_unit: { en: 'Energy per unit', ar: 'الطاقة لكل وحدة', kind: 'money' },
+  // ── Passenger transport ────────────────────────────────────
+  trips: { en: 'Trips', ar: 'عدد الرحلات', kind: 'num' },
+  cost_per_km: { en: 'Cost per km', ar: 'التكلفة لكل كيلومتر', kind: 'money' },
+  fare_yield: { en: 'Fare yield', ar: 'عائد التذكرة', kind: 'money' },
+  load_factor: { en: 'Load factor', ar: 'نسبة الإشغال', kind: 'pct' },
+  seats_sold: { en: 'Seats sold', ar: 'المقاعد المباعة', kind: 'num' },
+  repeat_passengers: { en: 'Repeat passengers', ar: 'الركاب المتكررون', kind: 'pct' },
+  cancellations_pct: { en: 'Cancellations', ar: 'نسبة الإلغاء', kind: 'pct' },
+  incidents_per_100k: { en: 'Incidents per 100k km', ar: 'الحوادث لكل 100 ألف كم', kind: 'dec' },
+  vehicle_utilisation: { en: 'Vehicle utilisation', ar: 'نسبة تشغيل المركبات', kind: 'pct' },
+  trips_per_driver: { en: 'Trips per driver', ar: 'رحلات لكل سائق', kind: 'dec' },
+  // ── Shared cost lines ──────────────────────────────────────
+  directCost: { en: 'Direct cost', ar: 'التكلفة المباشرة', kind: 'money' },
+  opex: { en: 'Operating expense', ar: 'المصروف التشغيلي', kind: 'money' },
+}
+
+/**
+ * A report names a figure the way the dictionary names it; a stored row may carry
+ * the same figure under the name the entry form used. These pairs are the two
+ * names for one figure, and the alias is filled from the stored one so a column
+ * is never dropped for being spelled the other way.
+ */
+const FIELD_ALIASES = {
+  active_borrowers: 'clients',
+  disbursement: 'disbursed',
+  collection_rate: 'collectionRate',
+  gross_margin: 'gross_margin_pct',
 }
 
 /** Fields that describe a state in the period, not a total to be added up. */
@@ -136,8 +219,20 @@ export function buildSectorReport({ sectorId, sector, reportId, rows, branches, 
   const metrics = Array.isArray(sector?.metrics) ? sector.metrics : []
   const byId = new Map(metrics.map((m) => [m.id, m]))
 
+  const aliased = (row) => {
+    let out = row
+    for (const [name, source] of Object.entries(FIELD_ALIASES)) {
+      if (out[name] === undefined && typeof out[source] === 'number') {
+        if (out === row) out = { ...row }
+        out[name] = out[source]
+      }
+    }
+    return out
+  }
+
   const groups = new Map()
-  for (const row of rows || []) {
+  for (const rawRow of rows || []) {
+    const row = aliased(rawRow)
     if (!groups.has(row.branchId)) {
       groups.set(row.branchId, { branchId: row.branchId, revenue: 0, directCost: 0, opex: 0, n: 0, sums: {}, counts: {} })
     }
