@@ -552,3 +552,19 @@ Written so the final report can be assembled from it without re-reading the code
 | Dictionary review per sector | The words are written, but a sector expert has to say they are the words that sector uses | **Owner / sector expert** |
 | Sample data per sector in the demo | The demo tenant reports lending figures; the other eight sector lenses correctly offer no sector report and say why | **Owner**: a seeding decision, not a code fix |
 | Content only he can author (team, clients, testimonials, case studies) | The audit forbids inventing any of it | **Owner** |
+
+### Route check after the report-centre build (`index-D9Rb7gkW.js`)
+
+Seventeen routes opened in one session, interface in Arabic, signed in as the
+owner: `/`, `/sector`, `/sector/playbook`, `/glossary`, `/executive`,
+`/performance`, `/copilot`, `/bsvi`, `/profit`, `/cost`, `/reports`,
+`/admin/metrics`, `/admin/governance`, `/finance/ledger`, `/finance/approvals`,
+`/finance/submissions`, `/admin/users`. Every one rendered its own screen with its
+own Arabic heading and no error state: the smallest was the analyst screen at 1,038
+characters and the largest the ledger at 8,803. Two hashes I tried (`/governance`,
+`/finance`) are not routes and fell through to the home screen; the real paths are
+`/admin/governance` and the `/finance/*` screens, which render.
+
+This is a check, not the full sweep: the 75-route guest sweep recorded above was
+run on the earlier build, and the only thing that changed since is the report
+centre.
