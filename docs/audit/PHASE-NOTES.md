@@ -319,3 +319,17 @@ kept outside the tree in `/downloads/lina-baseline`. Publishing to
 `lina-qaema.surge.sh` itself needs a surge deploy from the account in the vault,
 which cannot be driven from a shell without its password; the GitHub Pages copy of
 the same branch is the preview until then.
+
+**Service-worker update path, verified on the Pages preview**
+(`bassem-moustafa-eg.github.io/lina-qaema/`): after two loads the cache
+`lina-shell-v126` holds `index.html`, `offline-bar.js` and `lina.js`; with the
+network cut and a full reload the page still renders (227 characters — entry
+screen plus the offline line), the bar is `display:block` and the input is there.
+No console errors.
+
+**Publishing both changes needs his own deploy**, because surge is driven from a
+CLI and the account password cannot be typed from here:
+`npx surge ./site bsvi-technology.surge.sh` for the site (from `bsvi-site`, after
+`node gen/build.mjs`) and `npx surge . lina-qaema.surge.sh` for Lina (from the
+`gh-pages` checkout). The GitHub Pages copies of both branches are the previews
+until then.
