@@ -209,3 +209,25 @@ baseline; the older repository is left untouched. Byte-identical copies of
 `index.html` and `sw.js` are kept outside the working tree before any change, and
 Lina changes will be one concern at a time, tested at a phone-sized viewport, with
 nothing done as a bulk edit of a bundle.
+
+## Phase 6 — the analyst (evidence)
+
+One question asked of the live Copilot as the owner — "Which branch has the
+weakest margin?" — and the answer it returned:
+
+- the figure and its arithmetic ("Mansoura has the weakest margin in December
+  2025: −56.5%. Its revenue is EGP 201,000, direct cost EGP 314,530 and operating
+  cost EGP 0, which leaves a loss of EGP 113,530"), with the three branches it
+  compared in a table;
+- the period on every line: December 2025;
+- the source per branch: "Source: Mansoura · December 2025 · approved entries ·
+  Abnoub · December 2025 · imported history · Alexandria · December 2025 ·
+  approved entries" — a reader can see which figure is an approved entry and
+  which is imported history;
+- the coverage caveat: "Figures for 10 of 18 branches · December 2025";
+- "Computed from your data by the app, not written by a model. Every figure is a
+  row the screens also show."
+
+Attribution, period and scope are present on the answer itself. The remaining
+Phase 6 items (forecasting, root-cause analysis, documented recommendations,
+refusing to write or approve without permission) are not yet verified.
