@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useData } from './DataProvider'
 import { useGovernance } from './GovernanceProvider'
 import { useLiveShared } from '../lib/useLive'
+import { useMonthSource } from './monthSource'
 import { branchRollup, summarise } from './analytics'
 import { DEFAULT_WEIGHTS, bsviIndicators, compositeIndex, dimensionSummary, sovView } from './bsvi'
 
@@ -28,6 +29,17 @@ export function useBsviModel() {
     return row?.weights ? { ...DEFAULT_WEIGHTS, ...row.weights } : DEFAULT_WEIGHTS
   }, [configQ.data])
 
+  // Where this month's rows came from, per branch in scope. The indicators
+  // carry it, and the composite prints it beside the score.
+  const src = useMonthSource()
+  const sourceCounts = useMemo(() => {
+    const rows = (src.rowsFor(month) || []).filter((r) => allowed.has(r.id))
+    return {
+      entries: rows.filter((r) => r.source === 'entries').length,
+      imported: rows.filter((r) => r.source === 'imported').length,
+    }
+  }, [src, month, allowed])
+
   const indicators = useMemo(
     () =>
       bsviIndicators({
@@ -39,8 +51,9 @@ export function useBsviModel() {
         audit,
         metricDefs: defsQ.data || [],
         months,
+        sourceCounts,
       }),
-    [month, scopeRows, metrics, plans, reviews, audit, months, defsQ.data],
+    [month, scopeRows, metrics, plans, reviews, audit, months, defsQ.data, sourceCounts],
   )
 
   const summary = useMemo(() => dimensionSummary(indicators), [indicators])

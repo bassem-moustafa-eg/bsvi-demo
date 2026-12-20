@@ -140,14 +140,14 @@ export const INVITE_STATES = ['awaiting-approval', 'ready', 'sent', 'accepted', 
 
 export function inviteState(inv, now = Date.now()) {
   if (!inv) return 'expired'
-  if (inv.status === 'accepted' || inv.status === 'revoked') return inv.status
+  if (inv.status === 'accepted' || inv.status === 'revoked' || inv.status === 'opened') return inv.status
   if (inv.expiresAt && new Date(inv.expiresAt).getTime() < now) return 'expired'
   return inv.status || 'ready'
 }
 
 export function inviteTone(state) {
   if (state === 'accepted') return 'pos'
-  if (state === 'sent') return 'info'
+  if (state === 'sent' || state === 'opened') return 'info'
   if (state === 'awaiting-approval') return 'warn'
   if (state === 'failed' || state === 'expired') return 'warn'
   if (state === 'revoked') return 'neutral'

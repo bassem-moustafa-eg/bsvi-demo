@@ -8,7 +8,7 @@ export const extra = {
   en: {
     'auth.eyebrow': 'Secure sign-in',
     'auth.title': 'Sign in to PVM',
-    'auth.sub': 'Profit Visibility & Decision Intelligence for Nile Growth Finance.',
+    'auth.sub': 'Profit Visibility & Decision Intelligence for a demonstration company.',
     'auth.email': 'Work email',
     'auth.password': 'Password',
     'auth.signIn': 'Sign in',
@@ -60,6 +60,8 @@ export const extra = {
     'soon.availableBody': 'Everything else in the navigation is live and reads the same governed dataset.',
     'soon.openRelated': 'Open a related live screen',
 
+    'nav.filter': 'Filter screens',
+    'nav.noMatch': 'No screen or group matches that.',
     'copilot.rules': 'Rules-based analyst',
     'copilot.rulesNote':
       'This build answers from the governed dataset with a deterministic engine: no external model, no data leaves the browser.',
@@ -71,6 +73,22 @@ export const extra = {
     'copilot.limitShort': 'Daily free quota reached',
     'copilot.offline': 'Model unreachable',
     'copilot.status': 'Status',
+    'copilot.colBranch': 'Branch',
+    'copilot.colRevenue': 'Revenue',
+    'copilot.colProfit': 'Profit',
+    'copilot.colMargin': 'Margin',
+    'copilot.source': 'Source',
+    'copilot.srcApproved': 'approved entries for {n}',
+    'copilot.srcImported': 'imported history for {n}',
+    'copilot.citeEntries': 'approved entries',
+    'copilot.citeImported': 'imported history',
+    'copilot.openAction': 'Open {screen}',
+    'copilot.quotaLabel': 'Questions left today',
+    'copilot.quotaLeft': '{n} of {cap} left today',
+    'copilot.quotaLow': 'Only {n} left today · resets {time}',
+    'copilot.quotaOut': 'You have used all {cap} questions for today. They come back at {time}.',
+    'copilot.streaming': 'Answering…',
+    'copilot.stopped': 'The answer stopped before it finished. What arrived is above.',
     'copilot.ask': 'Ask about this month',
     'copilot.placeholder': 'e.g. Which branch has the weakest margin?',
     'copilot.send': 'Send',
@@ -83,12 +101,23 @@ export const extra = {
       'Ask about profit, margin, cost, portfolio at risk, collections or a specific branch. Answers use the month selected in the header and the branches in your scope.',
     'copilot.noMatch':
       'I can answer on profit, margin, cost, portfolio at risk, collections, branches and action plans. Try one of the suggestions below.',
-    'copilot.scopeNote': 'Answering for {n} branch(es) in your scope · {month}',
+    'copilot.scopeNote': 'Figures for {n} of {total} branches · {month}',
+    'copilot.notCovered':
+      'I cannot compute that one from the figures on the screens. Ask about margin, cost against revenue, collections, a single branch, or what to fix first.',
+    'perf.emptyMonth': 'No figures are reported for {month}.',
+    'perf.goToMonth': 'Show {month}',
+    'common.build': 'The file this browser loaded. If it is not the newest build, reload the page.',
+    'copilot.noAnswer':
+      'The model did not answer in time. This question was not counted against your daily allowance. Ask again, or ask about the weakest margin, branches at risk, cost against revenue, or what to fix first.',
+    'copilot.provisionalNote':
+      'Computed from your data by the app while the model has not answered yet. If the model replies, this answer is replaced.',
+    'copilot.computedNote':
+      'Computed from your data by the app, not written by a model. Every figure is a row the screens also show.',
   },
   ar: {
     'auth.eyebrow': 'دخول آمن',
     'auth.title': 'تسجيل الدخول إلى PVM',
-    'auth.sub': 'رؤية الأرباح وذكاء القرار لمؤسسة نايل جروث فاينانس.',
+    'auth.sub': 'رؤية الأرباح وذكاء القرار لمؤسسة تجريبية.',
     'auth.email': 'البريد الإلكتروني للعمل',
     'auth.password': 'كلمة المرور',
     'auth.signIn': 'تسجيل الدخول',
@@ -140,17 +169,35 @@ export const extra = {
     'soon.availableBody': 'كل ما عداه في القائمة يعمل ويقرأ نفس مجموعة البيانات المحكومة.',
     'soon.openRelated': 'افتح شاشة حيّة ذات صلة',
 
+    'nav.filter': 'فلترة الشاشات',
+    'nav.noMatch': 'لا شاشة أو مجموعة بهذا الاسم.',
     'copilot.rules': 'محلل قائم على القواعد',
     'copilot.rulesNote':
       'هذا الإصدار يجيب من مجموعة البيانات المحكومة بمحرك حتمي: لا نموذج خارجي، ولا تغادر أي بيانات المتصفح.',
     'copilot.aiBadge': 'محلل حيّ',
     'copilot.aiNote':
-      'نموذج لغوي بيشتغل على الأرقام معاك. ما بيشوفش غير الصفوف اللي حسابك مسموح له بيها، ولازم يقتبسها، ولو البيانات مش كفاية بيقولك.',
-    'copilot.unavailable': 'المحلل مش متاح دلوقتي، ومش هخمّن. جرّب تاني بعد دقيقة.',
-    'copilot.limit': 'الحصة اليومية المجانية للمحلل خلصت. بتترجع على مدار اليوم، ولحد ما ترجع مش هألّف إجابة.',
+      'نموذج لغوي يعمل على الأرقام معك. لا يرى إلا الصفوف التي يسمح لك حسابك بها، وعليه أن يقتبسها، وإن لم تكفِ البيانات قال ذلك.',
+    'copilot.unavailable': 'المحلل غير متاح الآن، ولن أخمّن. جرّب بعد دقيقة.',
+    'copilot.limit': 'انتهت الحصة اليومية المجانية للمحلل. وتعود على مدار اليوم، وإلى أن تعود لن أؤلّف إجابة.',
     'copilot.limitShort': 'خلصت الحصة اليومية',
-    'copilot.offline': 'النموذج مش متاح',
+    'copilot.offline': 'النموذج غير متاح',
     'copilot.status': 'الحالة',
+    'copilot.colBranch': 'الفرع',
+    'copilot.colRevenue': 'الإيراد',
+    'copilot.colProfit': 'الربح',
+    'copilot.colMargin': 'الهامش',
+    'copilot.source': 'المصدر',
+    'copilot.srcApproved': 'قيود معتمدة لـ {n}',
+    'copilot.srcImported': 'تاريخ مستورد لـ {n}',
+    'copilot.citeEntries': 'قيود معتمدة',
+    'copilot.citeImported': 'تاريخ مستورد',
+    'copilot.openAction': 'افتح {screen}',
+    'copilot.quotaLabel': 'الأسئلة الفاضلة النهاردة',
+    'copilot.quotaLeft': 'فاضل {n} من {cap} النهاردة',
+    'copilot.quotaLow': 'باقٍ {n} فقط اليوم · تعود {time}',
+    'copilot.quotaOut': 'خلصت كل {cap} سؤال بتوع النهاردة. بترجع تاني الساعة {time}.',
+    'copilot.streaming': 'جارٍ الإجابة…',
+    'copilot.stopped': 'توقفت الإجابة قبل أن تكتمل. وما وصل مكتوب أعلاه.',
     'copilot.ask': 'اسأل عن هذا الشهر',
     'copilot.placeholder': 'مثال: أي فرع لديه أضعف هامش؟',
     'copilot.send': 'إرسال',
@@ -163,11 +210,65 @@ export const extra = {
       'اسأل عن الربح أو الهامش أو التكلفة أو مخاطر المحفظة أو التحصيل أو فرع بعينه. الإجابات تستخدم الشهر المختار في الأعلى والفروع داخل نطاقك.',
     'copilot.noMatch':
       'أستطيع الإجابة عن الربح والهامش والتكلفة ومخاطر المحفظة والتحصيل والفروع وخطط العمل. جرّب أحد الاقتراحات أدناه.',
-    'copilot.scopeNote': 'الإجابة عن {n} فرعًا داخل نطاقك · {month}',
+    'copilot.scopeNote': 'أرقام {n} من {total} فرعًا · {month}',
+    'copilot.notCovered':
+      'لا أستطيع حساب هذا من الأرقام المعروضة على الشاشات. اسأل عن الهامش، أو التكلفة مقابل الإيراد، أو التحصيل، أو فرع بعينه، أو عن أول ما يُبدأ به.',
+    'perf.emptyMonth': 'لا توجد أرقام مبلَّغة لشهر {month}.',
+    'perf.goToMonth': 'اعرض {month}',
+    'common.build': 'الملف الذي حمّله المتصفح. إن لم يكن أحدث نسخة، أعد تحميل الصفحة.',
+    'copilot.noAnswer':
+      'لم يرد النموذج في الوقت المحدد، ولم يُحسب هذا السؤال ضمن أسئلة اليوم. جرّب مرة أخرى، أو اسأل عن أضعف هامش، أو الفروع المعرضة للخطر، أو التكلفة مقابل الإيراد، أو أول ما يُبدأ به.',
+    'copilot.provisionalNote':
+      'محسوبة من بياناتك داخل التطبيق إلى أن يرد النموذج. وإن ردّ استُبدلت هذه الإجابة.',
+    'copilot.computedNote':
+      'هذه الإجابة محسوبة من بياناتك داخل التطبيق، لا مكتوبة بنموذج لغوي. وكل رقم فيها موجود في الشاشات.',
   },
 }
 
 Object.assign(messages.en, extra.en)
 Object.assign(messages.ar, extra.ar)
+
+// Printing: the button and the paper head, in both languages.
+Object.assign(messages.en, {
+  'print.action': 'Print / PDF',
+  'print.hint': 'Prints this screen as a clean A4 sheet with the company, the period, the source line and page numbers.',
+  'print.generated': 'Generated {when}',
+  'print.src.entries': 'Source: approved entries ({n})',
+  'print.src.imported': 'Source: imported history ({n}), no approved entries',
+  'print.src.mixed': 'Source: approved entries ({n}) + imported history ({m})',
+  'print.src.none': 'Source: nothing recorded for this period',
+  'bsvi.coverage': 'Coverage: {n}% of the composite weight rests on approved entries, not imported history.',
+  'bsvi.coverageShort': 'Coverage {n}% on approved entries',
+  'bsvi.penalty':
+    'Coverage is below the {min}% needed to read the figure as a settled result, so the figure shown is {p} points under the {raw} it measures.',
+  'bsvi.spineCoverage': 'coverage {n}%',
+  'bsvi.notConfirmed': 'not confirmed',
+  'bsvi.prov.entries': 'from approved entries',
+  'bsvi.prov.imported': 'from imported history',
+  'bsvi.prov.mixed': 'entries + imported history',
+  'bsvi.prov.app': 'from the app records',
+  'bsvi.prov.none': 'no data',
+})
+
+Object.assign(messages.ar, {
+  'print.action': 'طباعة / PDF',
+  'print.hint': 'يطبع هذه الشاشة على ورقة A4 نظيفة: الجهة، الفترة، سطر المصدر وأرقام الصفحات.',
+  'print.generated': 'أُنشئ في {when}',
+  'print.src.entries': 'المصدر: قيود معتمدة ({n})',
+  'print.src.imported': 'المصدر: تاريخ مستورد ({n})، ولا توجد قيود معتمدة',
+  'print.src.mixed': 'المصدر: قيود معتمدة ({n}) + تاريخ مستورد ({m})',
+  'print.src.none': 'المصدر: لا شيء مسجّل لهذه الفترة',
+  'bsvi.coverage': 'التغطية: {n}% من وزن المؤشر المركب قائم على قيود معتمدة، لا على تاريخ مستورد.',
+  'bsvi.coverageShort': 'التغطية {n}% على قيود معتمدة',
+  'bsvi.penalty':
+    'التغطية أقل من {min}% اللازمة لقراءة الرقم كنتيجة موثوقة، فالرقم المعروض أقل بـ {p} نقطة من {raw} الذي يقيسه.',
+  'bsvi.spineCoverage': 'التغطية {n}%',
+  'bsvi.notConfirmed': 'غير مؤكد',
+  'bsvi.prov.entries': 'من قيود معتمدة',
+  'bsvi.prov.imported': 'من تاريخ مستورد',
+  'bsvi.prov.mixed': 'قيود + تاريخ مستورد',
+  'bsvi.prov.app': 'من سجلات التطبيق',
+  'bsvi.prov.none': 'لا بيانات',
+})
 
 export default extra

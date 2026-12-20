@@ -1,11 +1,15 @@
 import React, { useMemo, useState } from 'react'
+import { useBranchLabel } from '../lib/branchLabel'
 import { Download, FileText, Search } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../components/Ui'
+import MonthSourceNote from '../components/MonthSourceNote'
+import { PrintButton, PrintHead, shortSource, usePrintMeta, useTenantName } from '../components/Print'
 import { NoAccess, Notice, Select } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
 import { workCopy } from '../i18n/workCopy'
 import { useData } from '../data/DataProvider'
 import { useGovernance } from '../data/GovernanceProvider'
+import { useSector } from '../data/SectorProvider'
 import { useFinance } from '../data/FinanceProvider'
 import { useWork } from '../data/WorkProvider'
 import { useLiveShared } from '../lib/useLive'
@@ -23,6 +27,10 @@ import {
   round2,
 } from '../data/finance'
 import { branchRollup } from '../data/analytics'
+import { sectorReportMenu, buildSectorReport, sectorReportIds } from '../data/sectorReports'
+import { sectorById } from '../data/sectorProfiles'
+import { useSectorPref } from '../lib/sectorPref'
+import { useMonthSource } from '../data/monthSource'
 import { FLAT_NAV } from '../data/nav'
 
 const makeT = (lang) => (key, vars) => {
@@ -103,8 +111,10 @@ const ROUTE_META = {
 
 export default function Reports() {
   const { t: navT, lang, fmt, pick } = useLocale()
+  const branchLabel = useBranchLabel()
   const w = makeT(lang)
   const { branches, metrics, months, month } = useData()
+  const src = useMonthSource()
   const { can, users, roles, audit, visibleBranchIds, visibleUsers } = useGovernance()
   const finance = useFinance()
   const work = useWork()
@@ -121,6 +131,76 @@ export default function Reports() {
   const mayView = can('reports.view') || can('performance.view')
   const mayExport = can('reports.export') || can('financial.export') || can('organization.export')
 
+  const { sector } = useSector()
+  const sectorProfile = sectorById(useSectorPref())
+
+  /**
+   * The sector's own report set, in the reader's language. The sector the
+   * person picked decides which set the report centre opens with; the company's
+   * registered sector is the fallback.
+   */
+  const reportSectorKey = sectorProfile?.reportSetKey || sector?.id
+  const sectorReports = useMemo(() => sectorReportMenu(reportSectorKey, lang), [reportSectorKey, lang])
+  const reportList = useMemo(() => [...REPORTS, ...sectorReports], [sectorReports])
+
+  /** The stored rows the chosen period and scope actually cover. */
+  const scopedRows = useMemo(
+    () =>
+      (metrics || []).filter(
+        (m) =>
+          (!visibleBranchIds || visibleBranchIds.includes(m.branchId)) &&
+          (period === 'all' || m.month === period) &&
+          (branchId === 'all' || m.branchId === branchId),
+      ),
+    [metrics, visibleBranchIds, period, branchId],
+  )
+
+  /** Per-outlet figures over the chosen period, straight from the reported rows. */
+  const outletRows = useMemo(() => {
+    const inScope = (id) => !visibleBranchIds || visibleBranchIds.includes(id)
+    const rows = (metrics || []).filter(
+      (m) => inScope(m.branchId) && (period === 'all' || m.month === period) && (branchId === 'all' || m.branchId === branchId),
+    )
+    const map = new Map()
+    for (const r of rows) {
+      if (!map.has(r.branchId)) map.set(r.branchId, { revenue: 0, directCost: 0, opex: 0, covers: 0, foodW: 0, labourW: 0, deliveryRev: 0 })
+      const a = map.get(r.branchId)
+      const rev = Number(r.revenue) || 0
+      a.revenue += rev
+      a.directCost += Number(r.directCost) || 0
+      a.opex += Number(r.opex) || 0
+      a.covers += Number(r.covers) || 0
+      a.foodW += (Number(r.food_cost_pct) || 0) * rev
+      a.labourW += (Number(r.labour_pct) || 0) * rev
+      a.deliveryRev += rev * ((Number(r.delivery_mix) || 0) / 100)
+    }
+    const nameOf = (id) => {
+      const b = branches.find((x) => x.id === id)
+      return b ? (pick(b, 'name') || b.nameEn || id) : id
+    }
+    return [...map.entries()].map(([id, a]) => {
+      const profit = a.revenue - a.directCost - a.opex
+      const labourCost = a.labourW / 100
+      return {
+        id,
+        branch: nameOf(id),
+        revenue: round2(a.revenue),
+        profit: round2(profit),
+        margin: a.revenue > 0 ? round2((profit / a.revenue) * 100) : 0,
+        covers: Math.round(a.covers),
+        avgTicket: a.covers > 0 ? round2(a.revenue / a.covers) : 0,
+        foodCost: a.revenue > 0 ? round2(a.foodW / a.revenue) : 0,
+        labourCost: round2(labourCost),
+        labourPct: a.revenue > 0 ? round2(a.labourW / a.revenue) : 0,
+        labourPerCover: a.covers > 0 ? round2(labourCost / a.covers) : 0,
+        coversPerLabour: labourCost > 0 ? round2(a.covers / (labourCost / 1000)) : 0,
+        deliveryRev: round2(a.deliveryRev),
+        dineIn: round2(a.revenue - a.deliveryRev),
+        deliveryMix: a.revenue > 0 ? round2((a.deliveryRev / a.revenue) * 100) : 0,
+      }
+    })
+  }, [metrics, period, branchId, visibleBranchIds, branches, src])
+
   const scopedBranches = useMemo(
     () => branches.filter((b) => (visibleBranchIds || []).includes(b.id)),
     [branches, visibleBranchIds],
@@ -135,7 +215,7 @@ export default function Reports() {
 
   const branchName = (id) => {
     const b = branches.find((x) => x.id === id)
-    return b ? b.nameEn : id
+    return b ? (pick(b, 'name') || b.nameEn || id) : id
   }
 
   const columns = useMemo(
@@ -176,6 +256,16 @@ export default function Reports() {
       cost: { id: 'cost', labelKey: 'wk.bw.cost', kind: 'money' },
       profit: { id: 'profit', labelKey: 'wk.bw.profit', kind: 'money' },
       health: { id: 'health', labelKey: 'wk.bw.health', kind: 'num' },
+      covers: { id: 'covers', label: 'Covers', labelAr: 'عدد الطلبات', kind: 'num' },
+      avgTicket: { id: 'avgTicket', label: 'Average ticket', labelAr: 'متوسط الفاتورة', kind: 'money' },
+      foodCostPct: { id: 'foodCost', label: 'Food cost', labelAr: 'تكلفة الطعام', kind: 'pct' },
+      labourCost: { id: 'labourCost', label: 'Labour cost', labelAr: 'تكلفة العمالة', kind: 'money' },
+      labourPct: { id: 'labourPct', label: 'Labour % of revenue', labelAr: 'نسبة العمالة من الإيراد', kind: 'pct' },
+      labourPerCover: { id: 'labourPerCover', label: 'Labour per cover', labelAr: 'تكلفة العمالة للطلب', kind: 'money' },
+      coversPerLabour: { id: 'coversPerLabour', label: 'Covers per EGP 1,000 labour', labelAr: 'طلبات لكل ١٠٠٠ جنيه عمالة', kind: 'num' },
+      deliveryRev: { id: 'deliveryRev', label: 'Delivery revenue', labelAr: 'إيراد التوصيل', kind: 'money' },
+      dineIn: { id: 'dineIn', label: 'Dine-in revenue', labelAr: 'إيراد الصالة', kind: 'money' },
+      deliveryMix: { id: 'deliveryMix', label: 'Delivery share', labelAr: 'نسبة التوصيل', kind: 'pct' },
     }),
     [],
   )
@@ -206,7 +296,7 @@ export default function Reports() {
           { metric: w('wk.rep.quality'), value: dq },
           { metric: w('wk.rep.tasks'), value: work.summary.open },
           { metric: w('wk.tasks.overdue'), value: work.summary.overdue },
-          { metric: `${w('wk.col.approved')} (capex)`, value: approvedOf(capex) },
+          { metric: `${w('wk.col.approved')} (${w('fc.type.capex')})`, value: approvedOf(capex) },
         ],
       }
     }
@@ -282,10 +372,10 @@ export default function Reports() {
     }
 
     if (report === 'locations') {
-      const rows = branchRollup(branches, metrics, period === 'all' ? month : period)
+      const rows = src.rowsFor(period === 'all' ? month : period)
         .filter((b) => (visibleBranchIds || []).includes(b.id))
         .map((b) => ({
-          branch: b.nameEn,
+          branch: pick(b, 'name') || b.nameEn,
           revenue: round2(b.revenue),
           cost: round2(b.cost),
           profit: round2(b.profit),
@@ -380,11 +470,34 @@ export default function Reports() {
       }
     }
 
-    return { cols: [], rows: [] }
-  }, [report, entries, branches, metrics, month, period, branchId, finance, work.tasks, work.summary, visibleBranchIds, visibleUsers, roles, audit, respQ.data, fmt, lang, w])
+    if (sectorReportIds.has(report)) {
+      return buildSectorReport({ sectorId: reportSectorKey, sector, reportId: report, rows: scopedRows, branches, pick })
+    }
 
-  const activeReport = REPORTS.find((r) => r.id === report) || REPORTS[0]
-  const colDefs = table.cols.map((c) => columns[c]).filter(Boolean)
+    return { cols: [], rows: [] }
+  }, [report, entries, branches, metrics, month, period, branchId, finance, work.tasks, work.summary, visibleBranchIds, visibleUsers, roles, audit, respQ.data, fmt, lang, w, outletRows, scopedRows, sector, pick])
+
+  const activeReport = reportList.find((r) => r.id === report) || reportList[0]
+  const reportTitle = (r) => (lang === 'ar' ? r.titleAr || r.title : r.title) || w(r.titleKey)
+  const reportHint = (r) => r.hint || w(r.hintKey)
+  const colLabel = (c) => (lang === 'ar' ? c.labelAr || c.label : c.label) || w(c.labelKey)
+  const colDefs = table.cols.map((c) => (typeof c === 'string' ? columns[c] : c)).filter(Boolean)
+
+  // The sheet carries what the screen carries: company, report, period, scope,
+  // the currency and the source line for the month the figures came from.
+  const printTenant = useTenantName()
+  const printPeriod = period === 'all' ? w('wk.rep.allPeriods') : fmt.monthLabel(period)
+  const printScope = `${w('wk.rep.scope')}: ${
+    branchId === 'all' ? fmt.num(scopedBranches.length) : branchName(branchId)
+  }`
+  const printSource = [
+    shortSource(src.infoFor(period === 'all' ? month : period), { t: navT, fmt }),
+    `${w('wk.rep.currency')}: ${finance.settings?.referenceCurrency || 'EGP'}`,
+    w('wk.rep.rows', { n: fmt.num(table.rows.length) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  usePrintMeta({ head: `${printTenant} · ${reportTitle(activeReport)}`, period: printPeriod, source: printSource })
 
   const onExport = async () => {
     if (!mayExport) {
@@ -393,7 +506,7 @@ export default function Reports() {
     }
     setBusy(true)
     try {
-      const exportCols = colDefs.map((c) => ({ id: c.id, label: w(c.labelKey) }))
+      const exportCols = colDefs.map((c) => ({ id: c.id, label: colLabel(c) }))
       const csv = csvFor(
         table.rows.map((r) => {
           const out = {}
@@ -435,43 +548,32 @@ export default function Reports() {
   return (
     <div className="rise">
       <PageIntro title={w('wk.rep.title')} subtitle={w('wk.rep.sub')}>
+        <PrintButton />
         <button type="button" className="btn !h-8 !text-[11.5px]" onClick={onExport} disabled={busy || !table.rows.length}>
           <Download size={13} /> {w('wk.rep.export')}
         </button>
       </PageIntro>
 
-      <Notice>{w('wk.rep.notice')}</Notice>
+      <PrintHead tenant={printTenant} title={reportTitle(activeReport)} period={printPeriod} scope={printScope} />
+      <MonthSourceNote info={src.infoFor(month)} />
+
+      <div className="no-print">
+        <Notice>{w('wk.rep.notice')}</Notice>
+      </div>
       {flash ? (
         <div className="mt-3">
           <Notice tone="warn">{flash}</Notice>
         </div>
       ) : null}
 
-      <div className="flex items-center gap-1 mt-4 border-b border-[var(--line)]" role="tablist">
-        {['reports', 'registry'].map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`px-2.5 pb-2 pt-1 text-[11.5px] font-medium border-b-2 -mb-px ${
-              tab === id ? 'border-[var(--teal)] text-[var(--navy)]' : 'border-transparent text-[var(--muted)]'
-            }`}
-          >
-            {w(`wk.rep.tab.${id}`)}
-          </button>
-        ))}
-      </div>
 
-      {tab === 'reports' ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2 mt-3 mb-2">
+      <>
+          <div className="no-print flex flex-wrap items-center gap-2 mt-3 mb-2">
             <Select
               className="!h-8 !text-[11.5px] !w-auto"
               value={report}
               onChange={(e) => setReport(e.target.value)}
-              options={REPORTS.map((r) => ({ value: r.id, label: w(r.titleKey) }))}
+              options={reportList.map((r) => ({ value: r.id, label: reportTitle(r) }))}
             />
             <Select
               className="!h-8 !text-[11.5px] !w-auto"
@@ -499,10 +601,10 @@ export default function Reports() {
             {w('wk.rep.scope')}:{' '}
             {branchId === 'all' ? fmt.num(scopedBranches.length) : branchName(branchId)} ·{' '}
             {w('wk.rep.generated', { when: fmt.dateLabel(new Date().toISOString()) })} ·{' '}
-            {w(`wk.rep.status.${activeReport.status}`)} · {w('wk.rep.rows', { n: table.rows.length })}
+            {w(`wk.rep.status.${activeReport.status || 'records'}`)} · {w('wk.rep.rows', { n: table.rows.length })}
           </p>
 
-          <Panel title={w(activeReport.titleKey)} hint={w(activeReport.hintKey)} bodyClass="!p-0">
+          <Panel title={reportTitle(activeReport)} hint={reportHint(activeReport)} bodyClass="!p-0">
             {table.rows.length === 0 ? (
               <Empty title={w('wk.rep.noRows')} />
             ) : (
@@ -516,7 +618,7 @@ export default function Reports() {
                           scope="col"
                           className={`px-3 py-2 font-semibold whitespace-nowrap ${c.kind ? 'text-end' : 'text-start'}`}
                         >
-                          {w(c.labelKey)}
+                          {colLabel(c)}
                         </th>
                       ))}
                     </tr>
@@ -526,6 +628,11 @@ export default function Reports() {
                       <tr key={i} className="border-t border-[var(--line)]">
                         {colDefs.map((c) => {
                           const v = row[c.id]
+                          const missing =
+                            v === null ||
+                            v === undefined ||
+                            v === '' ||
+                            (typeof v === 'number' && !Number.isFinite(v))
                           return (
                             <td
                               key={c.id}
@@ -533,13 +640,19 @@ export default function Reports() {
                                 c.kind ? 'text-end num' : 'text-start text-[var(--ink-soft)]'
                               } ${c.kind === 'money' && Number(v) < 0 ? 'text-[#b91c1c]' : ''}`}
                             >
-                              {c.kind === 'money'
+                              {missing
+                                ? '—'
+                                : c.kind === 'money1'
+                                ? fmt.money1(Number(v))
+                                : c.kind === 'money'
                                 ? fmt.money(Number(v || 0))
                                 : c.kind === 'pct'
                                   ? fmt.pct(Number(v || 0), 1)
                                   : c.kind === 'num'
                                     ? fmt.num(Number(v || 0))
-                                    : String(v ?? '—')}
+                                    : c.kind === 'dec'
+                                      ? fmt.num1(Number(v || 0))
+                                      : String(v ?? '—')}
                             </td>
                           )
                         })}
@@ -551,6 +664,16 @@ export default function Reports() {
             )}
           </Panel>
 
+          {table.note && table.note.length ? (
+            <Notice className="mt-3">
+              {lang === 'ar'
+                ? 'شرطة في الجدول تعني أنه لا يوجد سجل مخزّن لهذا الرقم في هذه الفترة، وهذه الأعمدة فيها شرطة: ' +
+                  table.note.map((n) => n.labelAr).join('، ')
+                : 'A dash in the table means nothing is stored for that figure in this period. Columns with a dash: ' +
+                  table.note.map((n) => n.label).join(', ')}
+            </Notice>
+          ) : null}
+
           <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
             <div className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--muted)]">
               {w('wk.rep.defTitle')}
@@ -558,56 +681,7 @@ export default function Reports() {
             <p className="text-[11px] text-[var(--muted)] leading-snug mt-1">{w('wk.rep.def')}</p>
           </div>
         </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2 mt-3 mb-2">
-            <div className="relative">
-              <Search size={13} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-              <input
-                value={registryQuery}
-                onChange={(e) => setRegistryQuery(e.target.value)}
-                className="input ps-8 !h-8 !text-[11.5px] w-[260px] max-w-full"
-                placeholder={w('wk.reg.route')}
-                aria-label={w('wk.reg.route')}
-              />
-            </div>
-            <span className="text-[10.5px] text-[var(--muted)]">{w('wk.reg.note')}</span>
-          </div>
-          <Panel bodyClass="!p-0" title={w('wk.reg.title')} hint={w('wk.reg.hint')}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[11.5px]">
-                <thead>
-                  <tr className="bg-[var(--surface-2)] text-[var(--muted)]">
-                    {['wk.reg.route', 'wk.reg.purpose', 'wk.reg.permission', 'wk.reg.source', 'wk.reg.state'].map((k) => (
-                      <th key={k} scope="col" className="px-3 py-2 font-semibold text-start whitespace-nowrap">
-                        {w(k)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {registry.map((item) => {
-                    const meta = ROUTE_META[item.path] || { perm: '—', src: '—' }
-                    return (
-                      <tr key={item.id} className="border-t border-[var(--line)]">
-                        <td className="px-3 py-1.5 whitespace-nowrap num text-[var(--muted)]">{item.path}</td>
-                        <td className="px-3 py-1.5 text-[var(--ink-soft)]">{navT(`nav.${item.id}`)}</td>
-                        <td className="px-3 py-1.5 num text-[var(--muted)] whitespace-nowrap">{meta.perm}</td>
-                        <td className="px-3 py-1.5 num text-[var(--muted)] whitespace-nowrap">{meta.src}</td>
-                        <td className="px-3 py-1.5">
-                          <Badge tone={item.live ? 'pos' : 'neutral'}>
-                            {item.live ? w('wk.reg.live') : w('wk.reg.planned')}
-                          </Badge>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        </>
-      )}
+
     </div>
   )
 }

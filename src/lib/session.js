@@ -7,15 +7,15 @@
  * sent to a browser that should not hold them.
  */
 
-import {
-  backendEnabled,
-  backendSignIn,
-  backendSignOut,
-  backendSession,
-  backendMember,
-  backendRecords,
-} from './backend'
+import { backendEnabled, backendSignIn, backendGuestSignIn, backendSignOut, backendSession, backendMember, backendRecords, rememberQualifiedRecords, backendMemberRaw } from './backend'
 import { hydrate, clearData, setScope, select } from './store'
+
+/**
+ * The seeded demonstration company. Its figures are invented, so every screen in
+ * it carries the notice, and a guest here is shown the whole product read-only
+ * rather than the trimmed investor menu.
+ */
+export const DEMO_TENANT = 'pvm-demo'
 
 let account = null
 const listeners = new Set()
@@ -98,6 +98,15 @@ function profileFrom(member) {
     scopeLabelAr,
     branchIds,
     isOwner: Boolean(member.is_owner),
+    isGuest: member.role === 'viewer',
+    /**
+     * The seeded demonstration company. Its figures are invented, so the shell
+     * says so on every screen, and a guest here is allowed the whole menu in
+     * view mode rather than the trimmed investor menu.
+     */
+    isDemoTenant: member.tenant_id === DEMO_TENANT,
+    tenantId: member.tenant_id || '',
+    email: member.email || '',
     canWrite: Boolean(member.can_write),
     memberId: member.id,
   }
@@ -106,6 +115,8 @@ function profileFrom(member) {
 async function loadEverything() {
   const records = await backendRecords()
   if (typeof window !== 'undefined') window.__pvmRecords = Array.isArray(records) ? records.length : String(records)
+  const member = await backendMemberRaw().catch(() => null)
+  rememberQualifiedRecords(records, member?.tenant_id)
   hydrate(records)
   // The server already applied the scope; nothing to filter again here.
   setScope(null)
@@ -122,6 +133,11 @@ export async function signIn(email, password) {
     }
     throw new AuthError('unavailable', 'Sign-in is unavailable right now. Try again in a moment.')
   }
+  return finishSignIn()
+}
+
+/** Everything that happens once the server has issued a session. */
+async function finishSignIn() {
   let member = null
   try {
     member = await backendMember()
@@ -140,6 +156,21 @@ export async function signIn(email, password) {
   account = profileFrom(member)
   announce()
   return account
+}
+
+/**
+ * The public demo guest: one press, no credentials typed and none in the bundle.
+ * The session belongs to the read-only demo account, which the server scopes to
+ * the seeded demonstration company.
+ */
+export async function signInGuest() {
+  if (!backendEnabled) throw new AuthError('unavailable', 'The server is not configured for this build.')
+  try {
+    await backendGuestSignIn()
+  } catch {
+    throw new AuthError('unavailable', 'The demo is unavailable right now. Try again in a moment.')
+  }
+  return finishSignIn()
 }
 
 /** Restore a stored session after a reload. */

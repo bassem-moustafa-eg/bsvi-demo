@@ -163,7 +163,7 @@ export default function Geography() {
       <Grid cols={4}>
         <Kpi label={`${g('gov.geo.governorates')} · ${labels.gov.en}`} value={fmt.num(totals.govs)} tone="teal" />
         <Kpi label={`${g('gov.geo.cities')} · ${labels.city.en}`} value={fmt.num(totals.cities)} tone="info" />
-        <Kpi label={g('gov.geo.coverage')} value={`${fmt.num(totals.covered)} / ${fmt.num(totals.govs)}`} tone="pos" />
+        <Kpi label={g('gov.geo.coverage')} value={`\u2066${fmt.num(totals.covered)} / ${fmt.num(totals.govs)}\u2069`} tone="pos" />
         <Kpi label={g('gov.geo.branches')} value={fmt.num(totals.branches)} tone="neutral" />
       </Grid>
 

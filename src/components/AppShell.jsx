@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { messages } from '../i18n/messages'
+import { sectorById } from '../data/sectorProfiles'
+import { useSectorPref } from '../lib/sectorPref'
 import {
   Bell,
   ChevronRight,
@@ -12,23 +15,29 @@ import {
   X,
   AlertTriangle,
   ChevronDown,
+  Layers,
   LogOut,
   UserRound,
   Palette,
   Check,
+  Eye,
 } from 'lucide-react'
 import Brand from './Brand'
 import RouteBoundary from './RouteBoundary'
 import { Modal } from './GovUi'
 import { useGovernance } from '../data/GovernanceProvider'
 import { useAuth } from '../auth/AuthProvider'
+import { guestExpiry } from '../lib/guest'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useTerm } from '../data/SectorProvider'
 import { useTheme } from '../theme/ThemeProvider'
 import { NAV, findNavItem } from '../data/nav'
 import { useData } from '../data/DataProvider'
 import { auth } from '../lib/auth'
 import { branchRollup, deriveAlerts, alertCopy } from '../data/analytics'
 import { alertThresholds } from '../data/platform'
+import { supabase } from '../lib/backend'
+import { select } from '../lib/store'
 
 const PORTAL_HOST = () => document.getElementById('app-shell') || document.body
 
@@ -39,82 +48,239 @@ function useScrollReset(ref) {
   }, [pathname, ref])
 }
 
+const NAV_OPEN_KEY = 'pvm.nav.openGroup'
+
 function NavItems({ collapsed, onNavigate }) {
   const { t } = useLocale()
+  // Subscribes the menu to the sector so its labels pick up the company's own
+  // words as soon as the sector row arrives, not on the next navigation.
+  useTerm('branches', '')
   const location = useLocation()
+  const { user } = useAuth()
+  // An investor-link guest sees a trimmed menu; the demo guest is shown the
+  // whole product read-only, because the point of the demo is the whole product.
+  const guest = Boolean(user?.isGuest) && !user?.isDemoTenant
+  const GUEST_HIDDEN = new Set(['administration', 'access', 'operations'])
+  const baseSections = guest ? NAV.filter((sec) => !GUEST_HIDDEN.has(sec.id)) : NAV
+  // The chosen sector decides the order of the groups, which screens it puts
+  // first, and which screens it leaves out of the menu because that sector does
+  // not work in them. A route left out of the menu still opens if it is typed:
+  // the sector arranges the work, it does not take access away.
+  const sectorId = useSectorPref()
+  const profile = sectorById(sectorId)
+  const sections = useMemo(() => {
+    if (!profile) return baseSections
+    const groupRank = (id) => {
+      const at = profile.navOrder.indexOf(id)
+      return at === -1 ? 99 : at
+    }
+    const screenRank = (item) => {
+      const at = profile.firstScreens.indexOf(item.path)
+      return at === -1 ? 99 : at
+    }
+    return [...baseSections]
+      .sort((a, b) => groupRank(a.id) - groupRank(b.id))
+      .map((sec) => ({
+        ...sec,
+        items: sec.items
+          .filter((item) => !profile.hidden.includes(item.path))
+          .sort((a, b) => screenRank(a) - screenRank(b)),
+      }))
+  }, [baseSections, profile])
+  const current = findNavItem(location.pathname)
+  const currentSection = current?.section || sections[0]?.id
+
+  // One group at a time: the one this screen belongs to, unless the reader
+  // opened another. The choice survives a reload.
+  const [openId, setOpenId] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_OPEN_KEY) || currentSection
+    } catch {
+      return currentSection
+    }
+  })
+  const [query, setQuery] = useState('')
+
+  // Follow the screen when it moves to another group, but leave the reader's
+  // remembered choice alone on a plain reload.
+  const firstRun = useRef(true)
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false
+      return
+    }
+    if (!currentSection) return
+    setOpenId(currentSection)
+    try {
+      localStorage.setItem(NAV_OPEN_KEY, currentSection)
+    } catch {
+      /* private mode: the group still follows the screen for this visit */
+    }
+  }, [currentSection])
+
+  function chooseGroup(id) {
+    const next = openId === id ? null : id
+    setOpenId(next)
+    try {
+      if (next) localStorage.setItem(NAV_OPEN_KEY, next)
+      else localStorage.removeItem(NAV_OPEN_KEY)
+    } catch {
+      /* private mode */
+    }
+  }
+
+  const q = query.trim().toLowerCase()
+  const labelOf = (item) => t(`nav.${item.id}`)
+  const groupOf = (section) => t(`nav.section.${section.id}`)
+  const matches = (section, item) =>
+    !q ||
+    labelOf(item).toLowerCase().includes(q) ||
+    groupOf(section).toLowerCase().includes(q) ||
+    item.path.toLowerCase().includes(q)
+
+  function renderLink(item) {
+    // `/admin` is a section landing page — it must not stay highlighted
+    // on every page beneath it, so it matches exactly.
+    const active =
+      item.path === '/' || item.id === 'adminHome'
+        ? location.pathname === item.path
+        : location.pathname === item.path || location.pathname.startsWith(item.path + '/')
+    const Icon = item.icon
+    return (
+      <Link
+        key={item.id}
+        to={item.path}
+        onClick={onNavigate}
+        data-active={active}
+        title={collapsed ? labelOf(item) : undefined}
+        className={`navlink ${collapsed ? 'justify-center px-0' : ''}`}
+      >
+        <Icon size={15} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
+        {!collapsed && (
+          <>
+            <span className="truncate flex-1">{labelOf(item)}</span>
+            {!item.live && (
+              <span
+                aria-label={t('common.planned')}
+                title={t('common.planned')}
+                className="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0"
+              />
+            )}
+          </>
+        )}
+        {collapsed && !item.live && (
+          <span className="absolute top-1.5 end-1.5 w-1 h-1 rounded-full bg-white/30" />
+        )}
+      </Link>
+    )
+  }
+
+  // Collapsed to icons: there is no room for groups or a filter, so every
+  // screen stays one click away in its own section order.
+  if (collapsed) {
+    return (
+      <>
+        {sections.map((section) => (
+          <div key={section.id} className="mb-2 space-y-0.5">
+            {section.items.map((item) => renderLink(item))}
+          </div>
+        ))}
+      </>
+    )
+  }
+
+  const anyMatch = sections.some((section) => section.items.some((item) => matches(section, item)))
+
   return (
     <>
-      {NAV.map((section) => (
-        <div key={section.id} className="mb-3">
-          {!collapsed && (
-            <div className="px-2.5 mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.11em] text-white/35">
-              {t(`nav.section.${section.id}`)}
-            </div>
-          )}
-          <div className="space-y-0.5">
-            {section.items.map((item) => {
-              // `/admin` is a section landing page — it must not stay highlighted
-              // on every page beneath it, so it matches exactly.
-              const active =
-                item.path === '/' || item.id === 'adminHome'
-                  ? location.pathname === item.path
-                  : location.pathname === item.path || location.pathname.startsWith(item.path + '/')
-              const Icon = item.icon
-              return (
-                <Link
-                  key={item.id}
-                  to={item.path}
-                  onClick={onNavigate}
-                  data-active={active}
-                  title={collapsed ? t(`nav.${item.id}`) : undefined}
-                  className={`navlink ${collapsed ? 'justify-center px-0' : ''}`}
-                >
-                  <Icon size={15} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
-                  {!collapsed && (
-                    <>
-                      <span className="truncate flex-1">{t(`nav.${item.id}`)}</span>
-                      {!item.live && (
-                        <span
-                          aria-label={t('common.planned')}
-                          title={t('common.planned')}
-                          className="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0"
-                        />
-                      )}
-                    </>
-                  )}
-                  {collapsed && !item.live && (
-                    <span className="absolute top-1.5 end-1.5 w-1 h-1 rounded-full bg-white/30" />
-                  )}
-                </Link>
-              )
-            })}
-          </div>
+      <div className="px-1 mb-2">
+        <div className="relative">
+          <Search size={13} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-white/40" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('nav.filter')}
+            aria-label={t('nav.filter')}
+            className="w-full rounded-md bg-white/10 ps-7 pe-2 py-1.5 text-[11.5px] text-white placeholder:text-white/40 outline-none focus:bg-white/15"
+          />
         </div>
-      ))}
+      </div>
+
+      {sections.map((section) => {
+        const items = q ? section.items.filter((item) => matches(section, item)) : section.items
+        if (!items.length) return null
+        const isOpen = q ? true : openId === section.id
+        return (
+          <div key={section.id} className="mb-1">
+            <button
+              type="button"
+              onClick={() => (q ? undefined : chooseGroup(section.id))}
+              aria-expanded={isOpen}
+              className="w-full flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.11em] text-white/40 transition hover:text-white/75"
+            >
+              <span className="truncate flex-1 text-start">{groupOf(section)}</span>
+              <span className="num text-[9.5px] text-white/25">{section.items.length}</span>
+              <ChevronDown size={12} className={`shrink-0 transition ${isOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {isOpen ? <div className="mt-0.5 space-y-0.5">{items.map((item) => renderLink(item))}</div> : null}
+          </div>
+        )
+      })}
+
+      {q && !anyMatch ? <p className="px-2.5 py-2 text-[11px] text-white/45">{t('nav.noMatch')}</p> : null}
     </>
   )
 }
 
 function OrgContext({ collapsed }) {
-  const { t } = useLocale()
+  const { t, lang } = useLocale()
+  // The company the signed-in person belongs to. Postgres only ever returns
+  // their own tenant row, so this cannot leak another company's name.
+  const [tenant, setTenant] = useState(null)
+  useEffect(() => {
+    let live = true
+    supabase
+      .from('tenants')
+      .select('id,name,name_ar,sector_id')
+      .limit(1)
+      .then(({ data }) => {
+        if (live) setTenant(data?.[0] || null)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+  const name = tenant ? (lang === 'ar' ? tenant.name_ar || tenant.name : tenant.name) : t('org.name')
+  const initials = (tenant?.name || 'PVM')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 3)
+    .toUpperCase()
+  const branches = select('branches', {}, { limit: 0 }) || []
+  const branchWord = useTerm('branches', t('sec.branchWord'))
+  const scope =
+    tenant && tenant.id !== 'nile-growth'
+      ? `${branches.length} ${branchWord}`
+      : t('org.scope')
   if (collapsed) {
     return (
       <div className="mx-auto mb-3 w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[10px] font-semibold text-teal-200">
-        NGF
+        {tenant ? initials : 'NGF'}
       </div>
     )
   }
   return (
     <div className="mb-3 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-2">
       <div className="flex items-center gap-1.5">
-        <span className="text-[11.5px] font-semibold text-white/90 truncate">{t('org.name')}</span>
+        <span className="text-[11.5px] font-semibold text-white/90 truncate">{name}</span>
       </div>
       <div className="mt-1 flex items-center gap-1.5 flex-wrap">
         <span className="inline-flex items-center gap-1 rounded-sm bg-teal-400/15 px-1.5 py-[1px] text-[9px] font-medium text-teal-200 border border-teal-300/20">
           <span className="w-1 h-1 rounded-full bg-teal-300" />
           {t('org.demo')}
         </span>
-        <span className="text-[9.5px] text-white/40">{t('org.scope')}</span>
+        <span className="text-[9.5px] text-white/40">{scope}</span>
       </div>
     </div>
   )
@@ -394,6 +560,7 @@ function NotificationsPanel({ alerts, onClose, onOpenAll }) {
 
 function GlobalSearch({ mobileOpen, onClose }) {
   const { t, pick, fmt } = useLocale()
+  const sectorWord = useTerm('branches', t('sec.branchWord'))
   const navigate = useNavigate()
   const { branches, plans, metrics, month } = useData()
   const { settings } = useGovernance()
@@ -446,7 +613,7 @@ function GlobalSearch({ mobileOpen, onClose }) {
         autoFocus={mobileOpen}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('common.search')}
+        placeholder={sectorWord ? `${t('common.search').split(' ')[0]} ${sectorWord.toLowerCase()}, plans, warnings…` : t('common.search')}
         className="input w-full ps-8"
         aria-label={t('common.search')}
       />
@@ -499,6 +666,41 @@ function GlobalSearch({ mobileOpen, onClose }) {
   }
 
   return <div className="hidden md:block w-[248px]">{body}</div>
+}
+
+/**
+ * The sector, in the header on every screen.
+ *
+ * The sidebar item is easy to miss, and on a phone the sidebar is a drawer, so
+ * the current sector sits in the top bar with its name visible and opens the
+ * picker when pressed. It is a selector, not a label: the chevron says so.
+ */
+function SectorPill() {
+  const { t, lang } = useLocale()
+  const navigate = useNavigate()
+  const profile = sectorById(useSectorPref())
+  if (!profile) return null
+  const name = lang === 'ar' ? profile.ar : profile.en
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/sector')}
+      data-testid="sector-switch"
+      title={`${name} · ${t('sector.switch')}`}
+      aria-label={`${t('sector.switch')}: ${name}`}
+      className="inline-flex h-9 max-w-[10.5rem] shrink items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2 text-[11px] font-medium text-[var(--ink-soft)] transition hover:border-[var(--teal)] hover:text-[var(--navy)] md:h-8 md:max-w-none md:px-2.5"
+    >
+      <Layers size={13} className="shrink-0 text-[#0d7d72]" />
+      <span className="flex min-w-0 flex-col items-start leading-[1.15] md:flex-row md:items-center md:gap-1">
+        <span className="max-w-full truncate text-[11px] font-semibold text-[var(--navy)]">{name}</span>
+        <span className="max-w-full truncate text-[9px] text-[var(--muted)] md:text-[10.5px] md:font-normal">
+          <span className="hidden md:inline">· </span>
+          {t('sector.switch')}
+        </span>
+      </span>
+      <ChevronDown size={12} className="shrink-0 text-[var(--muted)]" />
+    </button>
+  )
 }
 
 function AccountButton() {
@@ -585,6 +787,20 @@ function AccountButton() {
   )
 }
 
+/**
+ * The bundle file the browser actually loaded. Two builds of this app look
+ * identical on screen, so the footer names the file: if it does not match the
+ * one just deployed, the reader is looking at a cached copy.
+ */
+const BUILD_FILE = (() => {
+  try {
+    const name = new URL(import.meta.url).pathname.split('/').pop() || ''
+    return /^index-[A-Za-z0-9_-]+\.js$/.test(name) ? name : ''
+  } catch {
+    return ''
+  }
+})()
+
 export default function AppShell() {
   const { t, lang } = useLocale()
   const location = useLocation()
@@ -633,7 +849,7 @@ export default function AppShell() {
   return (
     <div className="h-full flex bg-[var(--bg)]">
       <aside
-        className={`hidden md:flex shrink-0 bg-[var(--navy)] transition-[width] duration-200 ${collapsed ? 'w-[64px]' : 'w-[248px]'}`}
+        className={`app-sidebar hidden md:flex shrink-0 bg-[var(--navy)] transition-[width] duration-200 ${collapsed ? 'w-[64px]' : 'w-[248px]'}`}
       >
         <div className="w-full">
           <SidebarBody
@@ -647,7 +863,7 @@ export default function AppShell() {
       <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="shrink-0 bg-[var(--surface)] border-b border-[var(--line)] pt-[env(safe-area-inset-top,0px)] relative z-30">
+        <header className="app-topbar shrink-0 bg-[var(--surface)] border-b border-[var(--line)] pt-[env(safe-area-inset-top,0px)] relative z-30">
           <div className="h-[54px] px-3 md:px-6 flex items-center gap-2 md:gap-4">
             <button
               type="button"
@@ -726,14 +942,18 @@ export default function AppShell() {
               )}
             </div>
 
+            <SectorPill />
             <ThemeMenu />
             <LanguageToggle />
             <AccountButton />
           </div>
         </header>
 
+        <DemoDataBanner />
+
         <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1420px] px-4 md:px-7 py-5 md:py-7 pb-16 md:pb-10">
+            <GuestBanner />
             {dataError ? (
               <div className="mb-4 card border-[#f3d4d4] bg-[var(--neg-soft)] px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <span className="text-[11.5px] text-[#b91c1c]">{t('common.loadError')}</span>
@@ -745,7 +965,15 @@ export default function AppShell() {
             <RouteBoundary routeKey={location.pathname}>
               <Outlet />
             </RouteBoundary>
-            <p className="mt-8 pt-4 border-t border-[var(--line)] text-[10.5px] text-[var(--muted)] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="app-footer no-print mt-8 pt-4 border-t border-[var(--line)] text-[10.5px] text-[var(--muted)] flex flex-wrap items-center gap-x-2 gap-y-1">
+              {BUILD_FILE ? (
+                <>
+                  <span className="num" dir="ltr" title={t('common.build')}>
+                    {BUILD_FILE}
+                  </span>
+                  <span aria-hidden>·</span>
+                </>
+              ) : null}
               <span>{t('common.footer')}</span>
               <span aria-hidden>·</span>
               <span className="font-medium text-[var(--ink-soft)]">PVM {t('brand.by')}</span>
@@ -760,6 +988,47 @@ export default function AppShell() {
           </div>
         </main>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The demonstration company holds invented figures. This strip sits between the
+ * top bar and the scrolling area, so it stays on screen on every route, and it
+ * carries both languages whatever the interface language is.
+ */
+function DemoDataBanner() {
+  const { t, lang } = useLocale()
+  const { user } = useAuth()
+  if (!user?.isDemoTenant) return null
+  return (
+    <div
+      data-testid="demo-data-notice"
+      className="demo-notice no-print shrink-0 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 border-b border-[#efd9a4] bg-[#fdf6e3] px-3 py-1.5 text-center text-[10.5px] leading-snug text-[#8a5a00]"
+    >
+      <span className="font-semibold">{t('demo.dataNotice')}</span>
+      <span className="opacity-75" dir={lang === 'ar' ? 'ltr' : 'rtl'}>
+        {(messages[lang === 'ar' ? 'en' : 'ar'] || {})['demo.dataNotice'] || ''}
+      </span>
+    </div>
+  )
+}
+
+function GuestBanner() {
+  const { t, fmt } = useLocale()
+  const { user } = useAuth()
+  if (!user?.isGuest || user?.isDemoTenant) return null
+  const expires = guestExpiry()
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--teal)] bg-[var(--teal-soft)] px-3 py-2">
+      <Eye size={13} className="text-[#0d7d72]" />
+      <span className="text-[11.5px] font-semibold text-[var(--ink)]">{t('guest.banner')}</span>
+      <span className="text-[11px] text-[var(--ink-soft)]">{t('guest.bannerBody')}</span>
+      {expires && (
+        <span className="ms-auto text-[10.5px] text-[var(--muted)] num">
+          {t('guest.expires', { date: fmt.dateLabel(expires) })}
+        </span>
+      )}
     </div>
   )
 }

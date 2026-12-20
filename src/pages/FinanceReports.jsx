@@ -3,6 +3,7 @@ import { Download, FileText } from 'lucide-react'
 import { Badge, Empty, PageIntro, Panel, Segmented } from '../components/Ui'
 import { Notice, NoAccess, Select } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useBranchLabel } from '../lib/branchLabel'
 import { useFinance } from '../data/FinanceProvider'
 import { download } from '../lib/download'
 import { storage } from '../lib/storage'
@@ -32,6 +33,7 @@ const REPORTS = [
 
 export default function FinanceReports() {
   const { t, fmt, pick } = useLocale()
+  const branchLabel = useBranchLabel()
   const {
     can,
     me,
@@ -331,7 +333,7 @@ export default function FinanceReports() {
           ) : (
             <Table
               head={[t('fc.colRef'), t('fc.colBranch'), t('fc.colStatus'), t('fc.colAmount'), t('fc.repAgingDays')]}
-              rows={aging.map((r) => [r.ref, r.branchName || r.branchId, t(`fc.status.${r.status}`), fmt.moneyNumber(reportingAmount(r)), fmt.num(r.days)])}
+              rows={aging.map((r) => [r.ref, branchLabel(r.branchId, r.branchName), t(`fc.status.${r.status}`), fmt.moneyNumber(reportingAmount(r)), fmt.num(r.days)])}
               numeric={[3, 4]}
             />
           )
@@ -343,7 +345,7 @@ export default function FinanceReports() {
           ) : (
             <Table
               head={[t('fc.colRef'), t('fc.colBranch'), t('fc.colStatus'), t('fc.colAmount')]}
-              rows={pending.map((r) => [r.ref, r.branchName || r.branchId, t(`fc.status.${r.status}`), fmt.moneyNumber(reportingAmount(r))])}
+              rows={pending.map((r) => [r.ref, branchLabel(r.branchId, r.branchName), t(`fc.status.${r.status}`), fmt.moneyNumber(reportingAmount(r))])}
               numeric={[3]}
             />
           )
@@ -355,7 +357,7 @@ export default function FinanceReports() {
           ) : (
             <Table
               head={[t('fc.colRef'), t('fc.colBranch'), t('fc.colStatus'), t('fc.decisionNote')]}
-              rows={returned.map((r) => [r.ref, r.branchName || r.branchId, t(`fc.status.${r.status}`), r.decisionNote || '—'])}
+              rows={returned.map((r) => [r.ref, branchLabel(r.branchId, r.branchName), t(`fc.status.${r.status}`), r.decisionNote || '—'])}
             />
           )
         ) : null}

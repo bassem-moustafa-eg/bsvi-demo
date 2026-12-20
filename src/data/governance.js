@@ -352,6 +352,15 @@ export function effectivePermissions(roleIds, roles) {
     if (!role || role.status === 'inactive') return
     ;(role.permissions || []).forEach((p) => set.add(p))
   })
+  // The owner holds every permission in the tenant by definition, including any
+  // that only a newer role carries. Without this an owner could not invite a
+  // role whose permissions were added after the owner role was written.
+  if (list.includes('owner') || list.includes('tenant-admin')) {
+    ;(roles || []).forEach((role) => {
+      if (role.status === 'inactive') return
+      ;(role.permissions || []).forEach((p) => set.add(p))
+    })
+  }
   return set
 }
 

@@ -1,3 +1,4 @@
+import { auditLabel } from '../lib/auditLabel'
 import React, { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Building2, CalendarDays, MapPin, Plus, UserRound } from 'lucide-react'
@@ -492,7 +493,7 @@ export default function BranchWorkspace() {
                     <span className="font-medium text-[var(--ink)]">{h.ref}</span>
                     <span className="text-[var(--muted)]">
                       {' '}
-                      · {h.action}
+                      · {auditLabel(h.action, lang)}
                       {h.to ? ` → ${h.to}` : ''} · {h.by || '—'} · {fmt.dateLabel(h.at)}
                     </span>
                     {h.note ? <span className="block text-[10.5px] text-[var(--muted)]">{h.note}</span> : null}

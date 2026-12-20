@@ -2,11 +2,15 @@ import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Info, ShieldAlert } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, MonthSelect, PageIntro, Panel, Segmented } from '../components/Ui'
+import MonthSourceNote from '../components/MonthSourceNote'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useData } from '../data/DataProvider'
 import { useGovernance } from '../data/GovernanceProvider'
 import { alertThresholds } from '../data/platform'
-import { alertCopy, branchRollup, deriveAlerts, TOLERANCE } from '../data/analytics'
+import { alertCopy, deriveAlerts, prevMonth, TOLERANCE } from '../data/analytics'
+import { comparable, useMonthSource } from '../data/monthSource'
+import { useSector } from '../data/SectorProvider'
+import { sectorAlerts } from '../data/sectorAnalytics'
 
 const tone = { critical: 'neg', warning: 'warn', info: 'info' }
 
@@ -23,14 +27,23 @@ function SeverityIcon({ severity }) {
 export default function EarlyWarning() {
   const { t, fmt, pick } = useLocale()
   const { branches, metrics, month, months, setMonth, loading } = useData()
+  const src = useMonthSource()
   const { settings } = useGovernance()
+  const { sector, metrics: sectorMetrics, thresholds } = useSector()
   const [severity, setSeverity] = useState('all')
 
   const model = useMemo(() => {
     if (!month) return null
-    const rows = branchRollup(branches, metrics, month)
-    return { rows, alerts: deriveAlerts(rows, metrics, month, alertThresholds(settings)), group: rows.reduce((s, r) => s + r.portfolio, 0) }
-  }, [branches, metrics, month, settings])
+    const rows = src.rowsFor(month)
+    // A company with a sector is warned on its own metrics, at the levels the
+    // sector template sets; the base alerts stay for the universal cases.
+    // The drop test compares this month with the imported month before, so a
+    // branch whose figures now come from approved entries is left out of it.
+    const comparableRows = comparable(rows, src.rowsFor(prevMonth(month))).rows
+    const base = deriveAlerts(comparableRows, metrics, month, alertThresholds(settings))
+    const alerts = sector && sectorMetrics.length ? [...sectorAlerts(rows, sector, month), ...base.filter((a) => a.kind === 'loss' || a.kind === 'drop')] : base
+    return { rows, alerts, group: rows.reduce((s, r) => s + r.portfolio, 0) }
+  }, [branches, metrics, month, settings, sector, sectorMetrics, src])
 
   if (loading || !model) return <Empty title={t('common.loading')} />
   if (!month || !model.rows.length) return <Empty title={t('common.noData')} />
@@ -57,6 +70,8 @@ export default function EarlyWarning() {
       <PageIntro title={t('nav.earlyWarning')} subtitle={t('page.earlyWarning.sub')}>
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
+
+      <MonthSourceNote info={src.infoFor(month)} />
 
       <Grid cols={4}>
         <Kpi label={t('common.critical')} value={fmt.num(critical)} tone={critical ? 'neg' : 'pos'} />
@@ -88,7 +103,16 @@ export default function EarlyWarning() {
 
       {grouped.length === 0 ? (
         <Panel title={t('nav.earlyWarning')}>
-          <Empty title={t('ew.none')} hint={`${t('common.threshold')}: ${t('common.par')} ${fmt.pct(TOLERANCE.par, 0)} · ${t('common.collection')} ${fmt.pct(TOLERANCE.collection, 0)}`} />
+          <Empty
+            title={t('ew.none')}
+            hint={
+              sector && Object.keys(thresholds?.metrics || {}).length
+                ? `${t('common.threshold')}: ${Object.entries(thresholds.metrics)
+                    .map(([id, rule]) => `${(sectorMetrics.find((m) => m.id === id) || { nameEn: id }).nameEn} ${rule.warn}`)
+                    .join(' · ')}`
+                : `${t('common.threshold')}: ${t('common.par')} ${fmt.pct(TOLERANCE.par, 0)} · ${t('common.collection')} ${fmt.pct(TOLERANCE.collection, 0)}`
+            }
+          />
         </Panel>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
@@ -143,7 +167,12 @@ export default function EarlyWarning() {
         </div>
       )}
       <p className="text-[10.5px] text-[var(--muted)] mt-3">
-        {t('org.dataSource')} · {fmt.monthLabel(month)} · {t('common.threshold')}: {t('common.par')} {fmt.pct(TOLERANCE.par, 0)}, {t('common.collection')} {fmt.pct(TOLERANCE.collection, 0)}
+        {t('org.dataSource')} · {fmt.monthLabel(month)} ·{' '}
+        {sector && Object.keys(thresholds?.metrics || {}).length
+          ? `${t('common.threshold')}: ${Object.entries(thresholds.metrics)
+              .map(([id, rule]) => `${(sectorMetrics.find((m) => m.id === id) || { nameEn: id }).nameEn} ${rule.warn}`)
+              .join(', ')} · ${t('ew.sectorThresholds')}`
+          : `${t('common.threshold')}: ${t('common.par')} ${fmt.pct(TOLERANCE.par, 0)}, ${t('common.collection')} ${fmt.pct(TOLERANCE.collection, 0)}`}
       </p>
     </div>
   )

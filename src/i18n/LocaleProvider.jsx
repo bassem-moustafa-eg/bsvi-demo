@@ -1,5 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { translate } from './messages'
+import { translate as baseTranslate } from './messages'
+import { sectorize } from './sectorWords'
+
+/** Every translated string passes through the company's own words. */
+const translate = (lang, key, vars) => sectorize(baseTranslate(lang, key, vars), lang)
 
 const STORAGE_KEY = 'pvm.lang'
 
@@ -37,6 +41,9 @@ function makeFormatters(lang) {
     num: (n) => (Number.isFinite(+n) ? full.format(+n) : '—'),
     num1: (n) => (Number.isFinite(+n) ? oneDecimal.format(+n) : '—'),
     money: (n) => (Number.isFinite(+n) ? withLabel(full.format(+n)) : '—'),
+    /* A rate in money (cost per km, fare per passenger-km) keeps its decimal:
+       rounding 8.3 to 8 loses the whole point of the figure. */
+    money1: (n) => (Number.isFinite(+n) ? withLabel(oneDecimal.format(+n)) : '—'),
     moneyCompact: (n) => (Number.isFinite(+n) ? withLabel(compact.format(+n)) : '—'),
     moneyNumber: (n) => (Number.isFinite(+n) ? full.format(+n) : '—'),
     pct: (n, digits = 1) =>

@@ -75,6 +75,22 @@ html, body {
   --info-soft: #eaf1fe;
   --neutral-soft: #f1f5f9;
 
+
+  /* ── type scale: six steps, nothing in between ── */
+  --fs-label: 10.5px;   /* uppercase table heads, kickers, meta chips */
+  --fs-meta: 11.5px;    /* secondary lines, hints, captions */
+  --fs-body: 12.5px;    /* body copy, table cells */
+  --fs-title: 13.5px;   /* card titles, answer headline */
+  --fs-page: 16px;      /* page titles */
+  --fs-hero: 20px;      /* the one big number on a screen */
+
+  /* ── spacing rhythm: 4px base, five steps ── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+
   --radius: 10px;
   --radius-sm: 7px;
   --shadow-sm: 0 1px 2px rgba(16, 36, 58, 0.06);
@@ -501,3 +517,129 @@ html[data-palette='sand'][data-mode='dark'] [class*='text-[#06302c]'] {
 .spine-cell[data-band='watch'] { border-color: var(--warn); }
 .spine-cell[data-band='at-risk'] { border-color: var(--neg); }
 .spine-cell[data-band='unmeasured'] { border-color: var(--line-strong); }
+
+/* ── loading: one skeleton, the same shape as the content it replaces ── */
+.skeleton {
+  background: linear-gradient(90deg, #eef2f6 0%, #f6f8fa 50%, #eef2f6 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shift 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+.skeleton-line { height: 10px; }
+.skeleton-line + .skeleton-line { margin-top: var(--sp-2); }
+.skeleton-block { height: 88px; }
+@keyframes skeleton-shift {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* ── empty state: two lines, always the same shape ── */
+.empty-note { padding: var(--sp-5) var(--sp-4); text-align: center; }
+.empty-note__title { font-size: var(--fs-body); font-weight: 500; color: var(--ink); }
+.empty-note__why { font-size: var(--fs-meta); color: var(--muted); margin-top: var(--sp-1); max-width: 26rem; margin-inline: auto; line-height: 1.6; }
+
+/* ── paper ────────────────────────────────────────────────────────────────
+   Printing is a first-class output, not a screenshot: an A4 sheet with the
+   tenant and the report running across the top, the period, the source line
+   and the page count along the bottom, and the app chrome left on screen.
+   The four strings arrive as custom properties (see components/Print.jsx) so
+   the same rules print English and Arabic, left-to-right and right-to-left.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.print-only { display: none; }
+
+.print-head { margin-bottom: 12pt; }
+.print-head__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8pt; }
+.print-head__tenant { font-size: 13pt; font-weight: 600; color: #111; }
+.print-head__brand { font-size: 9pt; letter-spacing: 0.14em; color: #666; }
+.print-head__title { font-size: 16pt; font-weight: 600; color: #111; margin-top: 6pt; line-height: 1.25; }
+.print-head__meta { font-size: 9pt; color: #555; margin-top: 3pt; line-height: 1.45; }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 22mm 14mm 20mm 14mm;
+    @top-left {
+      content: var(--print-head, "");
+      font-size: 8.5pt;
+      color: #333;
+    }
+    @top-right {
+      content: var(--print-period, "");
+      font-size: 8.5pt;
+      color: #333;
+    }
+    @bottom-left {
+      content: var(--print-source, "");
+      font-size: 7.5pt;
+      color: #666;
+    }
+    @bottom-right {
+      content: var(--print-page-label, "Page") " " counter(page) " " var(--print-of-label, "of") " " counter(pages);
+      font-size: 7.5pt;
+      color: #666;
+    }
+  }
+
+  /* Paper is white, whatever theme the reader chose on screen. */
+  html[data-theme],
+  :root {
+    --bg: #fff !important;
+    --surface: #fff !important;
+    --surface-2: #fff !important;
+    --ink: #111 !important;
+    --ink-soft: #222 !important;
+    --muted: #555 !important;
+    --line: #d8d8d8 !important;
+    --line-strong: #b8b8b8 !important;
+    --navy: #111 !important;
+  }
+
+  html, body { background: #fff !important; }
+  body { font-size: 10.5pt; }
+
+  /* The shell stays on screen: sidebar, top bar, drawers, toasts. */
+  .app-sidebar,
+  .app-topbar,
+  .no-print { display: none !important; }
+
+  main { overflow: visible !important; height: auto !important; min-height: 0 !important; }
+  .rise { animation: none !important; }
+
+  .print-only { display: block !important; }
+
+  /* Rows and cards stay whole; long tables break between rows, never inside. */
+  tr, .kpi, .rounded-xl, .rounded-lg { break-inside: avoid; }
+  table { width: 100%; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  h1, h2, h3 { break-after: avoid; }
+
+  /* Controls and their menus never reach paper. */
+  select, input, textarea, .btn { display: none !important; }
+
+  a { color: #111 !important; text-decoration: none !important; }
+
+  /* Shadow and blur are screen decoration; on paper they only smudge. */
+  * { box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; }
+
+  /* Ratios and amounts keep their direction inside Arabic sentences, and a
+     figure never breaks across two lines on paper. */
+  .num { unicode-bidi: isolate; }
+  .tabular-nums { white-space: nowrap; }
+  table { font-size: 7.5pt; }
+  table th, table td { padding-inline: 2pt; }
+  /* Nothing runs off the sheet: the table fits the page width, and only the
+     figures refuse to wrap. */
+  table { width: 100% !important; max-width: 100% !important; }
+  /* A wide sector table must fit the sheet: the scroll container stops
+     clipping, and a heading wraps instead of pushing its column off the page. */
+  .overflow-x-auto { overflow: visible !important; }
+  /* A heading wraps between words, never inside one: an Arabic column name
+     split down the middle reads as a typo on paper. */
+  table th { white-space: normal !important; overflow-wrap: normal !important; word-break: keep-all; }
+  table td { overflow-wrap: anywhere; }
+}

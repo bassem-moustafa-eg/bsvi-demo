@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react'
+import { comparable, useMonthSource } from '../data/monthSource'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Lightbulb } from 'lucide-react'
 import Chart from '../components/Chart'
-import { Empty, Grid, HealthPill, Kpi, MonthSelect, PageIntro, Panel } from '../components/Ui'
+import MonthSourceNote from '../components/MonthSourceNote'
+import { Badge, Empty, Grid, HealthPill, Kpi, MonthSelect, PageIntro, Panel } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useData } from '../data/DataProvider'
 import {
@@ -13,25 +15,37 @@ import {
   summarise,
   TOLERANCE,
 } from '../data/analytics'
+import { useSector, useTerm } from '../data/SectorProvider'
+import { formatMetric, sectorScore } from '../data/sectorAnalytics'
 
 export default function Executive() {
   const { t, fmt, pick } = useLocale()
   const { branches, metrics, months, month, setMonth, loading } = useData()
+  const src = useMonthSource()
+  const { sector, metrics: sectorMetrics, thresholds, primary } = useSector()
+  const branchWord = useTerm('branches', t('sec.branchWord'))
+  const branchWordOne = useTerm('branch', t('common.branch'))
+  const financeSector = !sector || sector.id === 'microfinance'
+  const scopeHint = `${fmt.num(new Set(branches.map((b) => b.govEn)).size)} ${t('common.governorate')} · ${fmt.num(branches.length)} ${branchWord}`
 
   const model = useMemo(() => {
     if (!month) return null
-    const rows = branchRollup(branches, metrics, month)
+    const base = src.rowsFor(month)
+    const rows = sector ? base.map((r) => ({ ...r, health: sectorScore(r, sector).score ?? r.health })) : base
     const prevKey = prevMonth(month)
-    const prevRows = months.includes(prevKey) ? branchRollup(branches, metrics, prevKey) : []
+    const prevAll = months.includes(prevKey) ? src.rowsFor(prevKey) : []
+    // Only branches whose figures come from the same source in both months can
+    // be compared month to month; the rest are reported as left out.
+    const cmp = comparable(rows, prevAll)
     const govs = govRollup(rows)
     const sorted = [...rows].sort((a, b) => b.profit - a.profit)
-    return { rows, sorted, govs, group: summarise(rows), prevGroup: summarise(prevRows) }
-  }, [branches, metrics, month, months])
+    return { rows, sorted, govs, group: summarise(rows), prevGroup: summarise(cmp.prevRows), cmpGroup: summarise(cmp.rows), dropped: cmp.dropped }
+  }, [branches, metrics, month, months, sector, src])
 
   if (loading || !model) return <Empty title={t('common.loading')} />
   if (!month || !model.rows.length) return <Empty title={t('common.noData')} />
 
-  const { rows, sorted, govs, group, prevGroup } = model
+  const { rows, sorted, govs, group, prevGroup, cmpGroup, dropped } = model
   const best = sorted[0]
   const worst = sorted[sorted.length - 1]
   const byMargin = [...rows].sort((a, b) => b.margin - a.margin)
@@ -40,13 +54,44 @@ export default function Executive() {
   const riskBranch = [...rows].sort((a, b) => b.par30 - a.par30)[0]
   const losses = rows.filter((r) => r.profit < 0)
 
+  const sectorCols = sector ? sectorMetrics.filter((m) => thresholds?.metrics?.[m.id]).slice(0, 2) : []
+  const sectorKpis = sectorCols.length
+    ? sectorCols.map((m) => ({
+        label: pick(m, 'name'),
+        value: formatMetric(fmt, m, group.metricAvg?.[m.id]),
+        hint: `${t('common.threshold')}: ${thresholds.metrics[m.id].warn}`,
+        tone: 'warn',
+      }))
+    : [
+        { label: t('common.par'), value: fmt.pct(group.par30), hint: `${t('common.threshold')}: ${fmt.pct(TOLERANCE.par, 0)}`, tone: group.par30 > TOLERANCE.par ? 'neg' : 'pos' },
+        { label: t('common.collection'), value: fmt.pct(group.collectionRate), hint: `${t('common.total')} · ${fmt.num(group.clients)} ${t('common.clients')}`, tone: group.collectionRate >= TOLERANCE.collection ? 'pos' : 'neg' },
+      ]
+
+  // The worst sector metric against its own warning level, if any has crossed.
+  const sectorRisk = (() => {
+    if (!sector) return null
+    let worst = null
+    for (const b of rows) {
+      for (const m of sectorCols) {
+        const rule = thresholds.metrics[m.id]
+        const v = b.metricAvg?.[m.id]
+        if (v == null) continue
+        const above = rule.dir !== 'below'
+        const crossed = above ? v >= rule.warn : v <= rule.warn
+        if (!crossed) continue
+        const gap = above ? v - rule.warn : rule.warn - v
+        if (!worst || gap > worst.gap) worst = { branch: b, metric: m, value: v, limit: rule.warn, gap, status: above ? (v >= rule.critical ? 'critical' : 'warn') : rule.critical != null && v <= rule.critical ? 'critical' : 'warn' }
+      }
+    }
+    return worst
+  })()
+
   const kpis = [
-    { label: t('common.revenue'), value: fmt.moneyCompact(group.revenue), delta: prevGroup.revenue ? delta(group.revenue, prevGroup.revenue) : null },
-    { label: t('common.totalCost'), value: fmt.moneyCompact(group.cost), delta: prevGroup.cost ? delta(group.cost, prevGroup.cost) : null, invertDelta: true, tone: 'warn' },
-    { label: t('common.profit'), value: fmt.moneyCompact(group.profit), delta: prevGroup.profit ? delta(group.profit, prevGroup.profit) : null, tone: 'pos' },
-    { label: t('common.margin'), value: fmt.pct(group.margin), delta: prevGroup.margin ? delta(group.margin, prevGroup.margin) : null, tone: 'teal' },
-    { label: t('common.par'), value: fmt.pct(group.par30), hint: `${t('common.threshold')}: ${fmt.pct(TOLERANCE.par, 0)}`, tone: group.par30 > TOLERANCE.par ? 'neg' : 'pos' },
-    { label: t('common.collection'), value: fmt.pct(group.collectionRate), hint: `${t('common.total')} · ${fmt.num(group.clients)} ${t('common.clients')}`, tone: group.collectionRate >= TOLERANCE.collection ? 'pos' : 'neg' },
+    { label: t('common.revenue'), value: fmt.moneyCompact(group.revenue), delta: prevGroup.revenue ? delta(cmpGroup.revenue, prevGroup.revenue) : null },
+    { label: t('common.totalCost'), value: fmt.moneyCompact(group.cost), delta: prevGroup.cost ? delta(cmpGroup.cost, prevGroup.cost) : null, invertDelta: true, tone: 'warn' },
+    { label: t('common.profit'), value: fmt.moneyCompact(group.profit), delta: prevGroup.profit ? delta(cmpGroup.profit, prevGroup.profit) : null, tone: 'pos' },
+    { label: t('common.margin'), value: fmt.pct(group.margin), delta: prevGroup.margin ? delta(cmpGroup.margin, prevGroup.margin) : null, tone: 'teal' },
+    ...sectorKpis,
   ]
 
   return (
@@ -55,11 +100,19 @@ export default function Executive() {
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
 
+      <MonthSourceNote info={src.infoFor(month)} />
+
       <Grid cols={6}>
         {kpis.map((k) => (
           <Kpi key={k.label} {...k} />
         ))}
       </Grid>
+      {dropped > 0 && (
+        <p className="mt-2 flex items-center gap-2 text-[11.5px] leading-relaxed text-[var(--muted)]">
+          <Badge tone="info">{t('src.changed')}</Badge>
+          {t('src.skipped', { n: fmt.num(dropped) })}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
         <Panel className="lg:col-span-2" title={t('exec.profitByGov')} hint={fmt.monthLabel(month)}>
@@ -83,18 +136,18 @@ export default function Executive() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
-        <Panel className="lg:col-span-2" title={t('exec.league')} hint={t('common.branchCount')}>
+        <Panel className="lg:col-span-2" title={financeSector ? t('exec.league') : `${branchWordOne} league`} hint={fmt.num(branches.length)}>
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr>
                   <th className="w-8">#</th>
-                  <th>{t('common.branch')}</th>
+                  <th>{branchWordOne}</th>
                   <th>{t('common.governorate')}</th>
                   <th className="text-end">{t('common.profit')}</th>
                   <th className="text-end">{t('common.margin')}</th>
-                  <th className="text-end">{t('common.collection')}</th>
-                  <th className="text-end">{t('common.par')}</th>
+                  <th className="text-end">{sectorCols[0] ? pick(sectorCols[0], 'name') : t('common.collection')}</th>
+                  <th className="text-end">{sectorCols[1] ? pick(sectorCols[1], 'name') : t('common.par')}</th>
                   <th>{t('common.health')}</th>
                 </tr>
               </thead>
@@ -112,10 +165,12 @@ export default function Executive() {
                       {fmt.moneyCompact(b.profit)}
                     </td>
                     <td className="text-end num">{fmt.pct(b.margin)}</td>
-                    <td className={`text-end num ${b.collectionRate < TOLERANCE.collection ? 'text-[#b91c1c]' : ''}`}>
-                      {fmt.pct(b.collectionRate)}
+                    <td className="text-end num">
+                      {sectorCols[0] ? formatMetric(fmt, sectorCols[0], b.metricAvg?.[sectorCols[0].id]) : fmt.pct(b.collectionRate)}
                     </td>
-                    <td className={`text-end num ${b.par30 > TOLERANCE.par ? 'text-[#b91c1c]' : ''}`}>{fmt.pct(b.par30)}</td>
+                    <td className="text-end num">
+                      {sectorCols[1] ? formatMetric(fmt, sectorCols[1], b.metricAvg?.[sectorCols[1].id]) : fmt.pct(b.par30)}
+                    </td>
                     <td>
                       <HealthPill score={b.health} />
                     </td>
@@ -131,7 +186,7 @@ export default function Executive() {
             <Insight
               icon={Lightbulb}
               tone="pos"
-              label={t('exec.strongest')}
+              label={financeSector ? t('exec.strongest') : `${t('exec.strongest').split(' ')[0]} ${branchWordOne.toLowerCase()}`}
               text={t('exec.insightTop', {
                 name: pick(best, 'name'),
                 share: fmt.pct((best.profit / group.profit) * 100),
@@ -148,30 +203,48 @@ export default function Executive() {
                 avg: fmt.pct(group.margin),
               })}
             />
-            <Insight
-              icon={Lightbulb}
-              tone={riskBranch.par30 > TOLERANCE.par ? 'neg' : 'neutral'}
-              label={t('common.risk')}
-              text={t('exec.insightRisk', {
-                name: pick(riskBranch, 'name'),
-                par: fmt.pct(riskBranch.par30),
-                limit: fmt.pct(TOLERANCE.par, 0),
-              })}
-            />
+            {sectorRisk ? (
+              <Insight
+                icon={Lightbulb}
+                tone={sectorRisk.status === 'critical' ? 'neg' : 'warn'}
+                label={t('common.risk')}
+                text={t('exec.insightSectorRisk', {
+                  name: pick(sectorRisk.branch, 'name'),
+                  metric: pick(sectorRisk.metric, 'name'),
+                  value: formatMetric(fmt, sectorRisk.metric, sectorRisk.value),
+                  limit: `${sectorRisk.limit}${String(sectorRisk.metric.unit || '').includes('%') ? '%' : ''}`,
+                })}
+              />
+            ) : (
+              <Insight
+                icon={Lightbulb}
+                tone={riskBranch.par30 > TOLERANCE.par ? 'neg' : 'neutral'}
+                label={t('common.risk')}
+                text={t('exec.insightRisk', {
+                  name: pick(riskBranch, 'name'),
+                  par: fmt.pct(riskBranch.par30),
+                  limit: fmt.pct(TOLERANCE.par, 0),
+                })}
+              />
+            )}
             {losses.length > 0 && (
               <Insight
                 icon={Lightbulb}
                 tone="warn"
-                label={t('exec.weakest')}
+                label={financeSector ? t('exec.weakest') : `${t('exec.weakest').split(' ')[0]} ${branchWordOne.toLowerCase()}`}
                 text={t('exec.insightLoss', { count: fmt.num(losses.length), amount: fmt.moneyCompact(losses.reduce((s, l) => s + Math.abs(l.profit), 0)) })}
               />
             )}
           </div>
 
           <div className="mt-4 pt-3 border-t border-[var(--line)] space-y-1.5">
-            <MiniRow label={t('exec.weakest')} value={`${pick(worst, 'name')} · ${fmt.moneyCompact(worst.profit)}`} />
+            <MiniRow label={financeSector ? t('exec.weakest') : `${t('exec.weakest').split(' ')[0]} ${branchWordOne.toLowerCase()}`} value={`${pick(worst, 'name')} · ${fmt.moneyCompact(worst.profit)}`} />
             <MiniRow label={t('exec.lowestMargin')} value={`${pick(lowestMargin, 'name')} · ${fmt.pct(lowestMargin.margin)}`} />
-            <MiniRow label={t('common.clients')} value={fmt.num(group.clients)} />
+            {primary ? (
+              <MiniRow label={pick(primary, 'name')} value={formatMetric(fmt, primary, group.metricAvg?.[primary.id])} />
+            ) : (
+              <MiniRow label={t('common.clients')} value={fmt.num(group.clients)} />
+            )}
             <Link to="/early-warning" className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--navy)] hover:text-[#0d7d72] mt-2">
               {t('nav.earlyWarning')}
               <ArrowRight size={11} className="rtl-flip" />
@@ -194,7 +267,7 @@ export default function Executive() {
             }}
           />
         </Panel>
-        <Panel title={t('common.governorate')} hint={t('org.scope')} bodyClass="!p-0">
+        <Panel title={t('common.governorate')} hint={scopeHint} bodyClass="!p-0">
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>
@@ -203,7 +276,7 @@ export default function Executive() {
                   <th className="text-end">{t('common.revenue')}</th>
                   <th className="text-end">{t('common.profit')}</th>
                   <th className="text-end">{t('common.margin')}</th>
-                  <th className="text-end">{t('common.par')}</th>
+                  <th className="text-end">{sectorCols[0] ? pick(sectorCols[0], 'name') : t('common.par')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,7 +289,9 @@ export default function Executive() {
                     <td className="text-end num">{fmt.moneyCompact(g.revenue)}</td>
                     <td className={`text-end num ${g.profit < 0 ? 'text-[#b91c1c]' : ''}`}>{fmt.moneyCompact(g.profit)}</td>
                     <td className="text-end num">{fmt.pct(g.margin)}</td>
-                    <td className={`text-end num ${g.par30 > TOLERANCE.par ? 'text-[#b91c1c]' : ''}`}>{fmt.pct(g.par30)}</td>
+                    <td className="text-end num">
+                      {sectorCols[0] ? formatMetric(fmt, sectorCols[0], g.metricAvg?.[sectorCols[0].id]) : fmt.pct(g.par30)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

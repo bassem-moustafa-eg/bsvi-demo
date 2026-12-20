@@ -12,15 +12,23 @@ import { MembershipProvider } from './data/MembershipProvider'
 import { FinanceProvider } from './data/FinanceProvider'
 import { WorkProvider } from './data/WorkProvider'
 import { IntelProvider } from './data/IntelProvider'
+import { SectorProvider } from './data/SectorProvider'
 import AppShell from './components/AppShell'
 import Login from './pages/Login'
+import ChooseSector from './pages/ChooseSector'
+import SectorPlaybook from './pages/SectorPlaybook'
+import { useSectorPref } from './lib/sectorPref'
 
 import MyWorld from './pages/MyWorld'
+import Sectors from './pages/Sectors'
+import NewCompany from './pages/NewCompany'
+import Ledger from './pages/Ledger'
 import Executive from './pages/Executive'
 import Performance from './pages/Performance'
 import Bsvi from './pages/Bsvi'
 import BsviDiagnose from './pages/BsviDiagnose'
 import BsviCycle from './pages/BsviCycle'
+import InvestorLinks from './pages/InvestorLinks'
 import Copilot from './pages/Copilot'
 import Profit from './pages/Profit'
 import Cost from './pages/Cost'
@@ -66,9 +74,17 @@ import Notifications from './pages/Notifications'
 import Reports from './pages/Reports'
 import BranchWorkspace from './pages/BranchWorkspace'
 import DecisionIntelligence from './pages/DecisionIntelligence'
+import DecisionHistory from './pages/DecisionHistory'
 import Opportunities from './pages/Opportunities'
+import Forecast from './pages/Forecast'
+import Rollup from './pages/Rollup'
+import DecisionSim from './pages/DecisionSim'
+import Digest from './pages/Digest'
+import Register from './pages/Register'
 import Benchmarking from './pages/Benchmarking'
 import ScenarioSimulator from './pages/ScenarioSimulator'
+
+import SetPassword from './pages/SetPassword'
 
 function Splash() {
   return (
@@ -84,6 +100,7 @@ function Splash() {
 function Workspace() {
   return (
     <DataProvider>
+     <SectorProvider>
       <GovernanceProvider>
         <MembershipProvider>
           <FinanceProvider>
@@ -97,6 +114,7 @@ function Workspace() {
                     <Route path="bsvi" element={<Bsvi />} />
                     <Route path="bsvi/diagnose" element={<BsviDiagnose />} />
                     <Route path="bsvi/cycle" element={<BsviCycle />} />
+                    <Route path="investor-links" element={<InvestorLinks />} />
                     <Route path="copilot" element={<Copilot />} />
                     <Route path="profit" element={<Profit />} />
                     <Route path="cost" element={<Cost />} />
@@ -104,8 +122,18 @@ function Workspace() {
                     <Route path="branch-health" element={<BranchHealth />} />
                     <Route path="action-plans" element={<ActionPlans />} />
                     <Route path="decision-intelligence" element={<DecisionIntelligence />} />
-                    <Route path="decision-history" element={<DecisionIntelligence initialTab="history" />} />
+                    <Route path="decision-history" element={<DecisionHistory />} />
                     <Route path="opportunities" element={<Opportunities />} />
+                    <Route path="forecast" element={<Forecast />} />
+                    <Route path="finance/rollup" element={<Rollup />} />
+                    <Route path="decision-simulator" element={<DecisionSim />} />
+                    <Route path="weekly-digest" element={<Digest />} />
+                    <Route path="operations/procurement" element={<Register id="procurement" />} />
+                    <Route path="operations/collections" element={<Register id="collections" />} />
+                    <Route path="operations/legal" element={<Register id="legal" />} />
+                    <Route path="operations/quality" element={<Register id="quality" />} />
+                    <Route path="admin/data-quality" element={<Register id="dataQuality" />} />
+                    <Route path="admin/system-health" element={<Register id="systemHealth" />} />
                     <Route path="benchmarking" element={<Benchmarking />} />
                     <Route path="scenario-simulator" element={<ScenarioSimulator />} />
                     <Route path="tasks" element={<Tasks />} />
@@ -127,8 +155,13 @@ function Workspace() {
                     <Route path="admin/permissions" element={<PermissionMatrix />} />
                     <Route path="admin/governance" element={<Governance />} />
                     <Route path="admin/metrics" element={<Metrics />} />
+                    <Route path="finance/ledger" element={<Ledger />} />
+                    <Route path="admin/sectors" element={<Sectors />} />
+                    <Route path="admin/new-company" element={<NewCompany />} />
                     <Route path="admin/compliance" element={<Compliance />} />
                     <Route path="admin/ai" element={<AiGateway />} />
+                    <Route path="sector" element={<ChooseSector inline />} />
+                    <Route path="sector/playbook" element={<SectorPlaybook />} />
                     <Route path="admin/tenant" element={<Tenant />} />
                     <Route path="admin/settings" element={<Settings />} />
                     <Route path="admin/brand" element={<BrandSystem />} />
@@ -140,6 +173,7 @@ function Workspace() {
                     <Route path="finance/submissions" element={<FinanceWorkflow key="mine" initialTab="mine" />} />
                     <Route path="finance/review" element={<FinanceWorkflow key="review" initialTab="review" />} />
                     <Route path="finance/approvals" element={<FinanceWorkflow key="approval" initialTab="approval" />} />
+                    <Route path="finance/returned" element={<FinanceWorkflow key="returned" initialTab="returned" />} />
                     <Route path="finance/records" element={<FinanceRegister key="fin" initialTab="financial" />} />
                     <Route path="finance/operational" element={<FinanceRegister key="ops" initialTab="operational" />} />
                     <Route path="finance/documents" element={<FinanceDocuments />} />
@@ -158,17 +192,21 @@ function Workspace() {
           </FinanceProvider>
         </MembershipProvider>
       </GovernanceProvider>
+     </SectorProvider>
     </DataProvider>
   )
 }
 
 export default function App() {
-  const { user, booting } = useAuth()
+  const { user, booting, inviteMode } = useAuth()
+  // The sector is the entry step: it decides the menu order and the entry view,
+  // so nothing renders before it is chosen.
+  const sectorId = useSectorPref()
   return (
     <ThemeProvider>
       <LocaleProvider>
         <HashRouter>
-          {booting ? <Splash /> : !user ? <Login /> : <Workspace />}
+          {booting ? <Splash /> : inviteMode ? <SetPassword /> : !user ? <Login /> : !sectorId ? <ChooseSector /> : <Workspace />}
         </HashRouter>
       </LocaleProvider>
     </ThemeProvider>

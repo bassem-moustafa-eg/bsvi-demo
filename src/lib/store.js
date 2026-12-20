@@ -182,6 +182,12 @@ export function groupBy(collection, field, filters = {}) {
 
 function write(collection, id, entry) {
   writes[collection] = writes[collection] || {}
+  // Bookkeeping keys (the server row id) never travel into stored payloads.
+  if (entry && entry.data && typeof entry.data === 'object') {
+    const clean = {}
+    for (const [k, v] of Object.entries(entry.data)) if (!k.startsWith('__')) clean[k] = v
+    entry = { ...entry, data: clean }
+  }
   writes[collection][id] = entry
   persistWrites()
   emit(collection)
@@ -203,7 +209,10 @@ export function hydrate(records) {
     // Rows written from the app are flat. Accept both.
     const payload = rec && rec.data && typeof rec.data === 'object' ? rec.data : {}
     const fields = payload.data && typeof payload.data === 'object' ? payload.data : payload
-    const row = { ...fields, id: rec?.doc_id }
+    // The row's primary key is kept on the object: a document written by a
+    // company that had to take a company-qualified id still has to be
+    // addressed by that exact key when it is handed to a database function.
+    const row = { ...fields, id: rec?.doc_id, __rid: rec?.id }
     if (!row.id) continue
     if (!next[rec.collection]) next[rec.collection] = []
     next[rec.collection].push(row)

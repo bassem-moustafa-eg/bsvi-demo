@@ -118,7 +118,7 @@ export default function Tenant() {
         <Kpi label={t('ten.plan')} value={pick(ent.plan, 'name')} hint={t('ten.planHint')} tone="teal" icon={CreditCard} />
         <Kpi
           label={t('ten.seats')}
-          value={`${fmt.num(ent.seats.used)} / ${fmt.num(ent.seats.limit)}`}
+          value={`\u2066${fmt.num(ent.seats.used)} / ${fmt.num(ent.seats.limit)}\u2069`}
           tone={ent.seats.exceeded ? 'neg' : 'pos'}
           hint={ent.seats.exceeded ? t('ten.seatsExceeded') : t('ten.seatsOk')}
           icon={Users2}

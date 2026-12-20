@@ -130,11 +130,31 @@ export default function Bsvi() {
         {tab === 'map' ? (
           <div className="p-4 space-y-4">
             <Grid cols={4} className="!gap-3">
-              <Kpi label={t('bsvi.kpiComposite')} value={composite.value == null ? '—' : `${fmt.num(composite.value)}/100`} tone={bandTone[bandOf(composite.value)]} hint={t('bsvi.kpiCompositeHint')} />
-              <Kpi label={t('bsvi.kpiDimensions')} value={`${fmt.num(summary.filter((d) => d.score != null).length)} / ${fmt.num(summary.length)}`} hint={t('bsvi.kpiDimensionsHint')} />
-              <Kpi label={t('bsvi.kpiEvidence')} value={`${fmt.num(indicators.filter((i) => i.score != null).length)} / ${fmt.num(indicators.length)}`} hint={t('bsvi.kpiEvidenceHint')} />
+              <Kpi
+                label={t('bsvi.kpiComposite')}
+                value={composite.value == null ? '—' : `${fmt.num(composite.value)}/100`}
+                tone={composite.provisional ? 'warn' : bandTone[bandOf(composite.value)]}
+                hint={t('bsvi.coverageShort', { n: fmt.num(composite.coverage) })}
+              />
+              <Kpi label={t('bsvi.kpiDimensions')} value={`\u2066${fmt.num(summary.filter((d) => d.score != null).length)} / ${fmt.num(summary.length)}\u2069`} hint={t('bsvi.kpiDimensionsHint')} />
+              <Kpi label={t('bsvi.kpiEvidence')} value={`\u2066${fmt.num(indicators.filter((i) => i.score != null).length)} / ${fmt.num(indicators.length)}\u2069`} hint={t('bsvi.kpiEvidenceHint')} />
               <Kpi label={t('bsvi.kpiMargin')} value={fmt.pct(totals.margin)} tone={totals.margin >= 18 ? 'pos' : totals.margin >= 10 ? 'warn' : 'neg'} hint={t('bsvi.kpiMarginHint')} />
             </Grid>
+
+            <div className="rounded-[var(--radius-sm)] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 space-y-1">
+              <p className="text-[11px] text-[var(--ink-soft)] leading-relaxed">
+                {t('bsvi.coverage', { n: fmt.num(composite.coverage) })}
+              </p>
+              {composite.provisional ? (
+                <p className="text-[11px] text-[var(--warn)] leading-relaxed">
+                  {t('bsvi.penalty', {
+                    p: fmt.num(composite.penalty),
+                    raw: fmt.num(composite.raw),
+                    min: fmt.num(composite.minCoverage),
+                  })}
+                </p>
+              ) : null}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
               {summary.map((d) => (
@@ -235,7 +255,8 @@ export default function Bsvi() {
                         <tr key={i.id}>
                           <td>
                             <div className="text-[11.5px] font-medium text-[var(--navy)]">{pick(i, 'name')}</div>
-                            {i.caveatKey ? <div className="text-[9.5px] text-[var(--warn)]">{t(i.caveatKey)}</div> : null}
+                            <div className="text-[9.5px] text-[var(--muted)]">{t(`bsvi.prov.${i.provenance || 'none'}`)}</div>
+                            {i.caveatKey ? <div className="text-[9.5px] text-[var(--warn)]">{t(`dx.${i.caveatKey}`)}</div> : null}
                           </td>
                           <td className="hidden sm:table-cell text-[11.5px] num">
                             {i.value == null

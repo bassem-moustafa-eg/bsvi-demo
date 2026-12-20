@@ -81,10 +81,11 @@ export default function Members() {
         </Link>
       </PageIntro>
 
-      <Grid cols={4} className="mb-3">
-        <Kpi label={t('mem.kpiMembers')} value={fmt.num(members.length)} hint={t('mem.kpiMembersHint')} icon={Users} />
-        <Kpi label={t('mem.kpiSeats')} value={`${fmt.num(members.filter((m) => !m.external).length)} / ${fmt.num(policy.seatLimit)}`} tone={members.filter((m) => !m.external).length > policy.seatLimit ? 'warn' : 'neutral'} hint={t('mem.kpiSeatsHint')} />
-        <Kpi label={t('mem.kpiGuests')} value={`${fmt.num(guests.length)} / ${fmt.num(policy.guestAllowance)}`} tone={guests.length > policy.guestAllowance ? 'warn' : 'neutral'} hint={t('mem.kpiGuestsHint')} />
+      {/* The member count used to sit here as a card and again as the length of
+          the table below it. The table says it once. */}
+      <Grid cols={3} className="mb-3">
+        <Kpi label={t('mem.kpiSeats')} value={`\u2066${fmt.num(members.filter((m) => !m.external).length)} / ${fmt.num(policy.seatLimit)}\u2069`} tone={members.filter((m) => !m.external).length > policy.seatLimit ? 'warn' : 'neutral'} hint={t('mem.kpiSeatsHint')} />
+        <Kpi label={t('mem.kpiGuests')} value={`\u2066${fmt.num(guests.length)} / ${fmt.num(policy.guestAllowance)}\u2069`} tone={guests.length > policy.guestAllowance ? 'warn' : 'neutral'} hint={t('mem.kpiGuestsHint')} />
         <Kpi label={t('mem.kpiPending')} value={fmt.num(pending.length)} tone={pending.length ? 'warn' : 'neutral'} hint={t('mem.kpiPendingHint')} icon={UserPlus} />
       </Grid>
 

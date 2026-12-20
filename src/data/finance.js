@@ -247,7 +247,29 @@ export function resolvePolicy(amount, policies) {
   )
 }
 
-export const approvalsRecorded = (entry) => (entry && entry.approvals ? entry.approvals.length : 0)
+/**
+ * The approvals a record actually carries, read from its own workflow history.
+ * The history is written by the database inside the transition that decided the
+ * record, so it can only ever describe this record. A separate approvals list
+ * can be inherited from a copied row and then show another record's decision,
+ * its amount and its wording on this one.
+ */
+export function approvalRecords(entry) {
+  const history = Array.isArray(entry?.history) ? entry.history : []
+  return history
+    .filter((h) => h && (h.action === 'approve' || h.action === 'reject'))
+    .map((h) => ({
+      at: h.at,
+      by: h.by,
+      byName: h.byNameEn || h.byNameAr || h.byName || h.by,
+      byNameEn: h.byNameEn,
+      byNameAr: h.byNameAr,
+      note: h.note || h.reason || '',
+      decision: h.action === 'approve' ? 'approved' : 'rejected',
+    }))
+}
+
+export const approvalsRecorded = (entry) => approvalRecords(entry).length
 
 export const approvalsNeeded = (policy) => (policy ? Number(policy.approvalsRequired) || 1 : 0)
 

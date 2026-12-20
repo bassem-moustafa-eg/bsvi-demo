@@ -21,6 +21,8 @@ function blank() {
     clients: 0,
     collectionWeighted: 0,
     parWeighted: 0,
+    metricSums: {},
+    metricCounts: {},
     rows: 0,
   }
 }
@@ -35,6 +37,23 @@ function accumulate(acc, row) {
   acc.clients += num(row.clients)
   acc.collectionWeighted += num(row.collectionRate) * portfolio
   acc.parWeighted += num(row.par30) * portfolio
+  // Every other numeric column a sector reports is carried through, so a
+  // sector's own metrics (covers, food cost, occupancy, tonnage) reach the
+  // screens without the engine knowing their names in advance.
+  // Branch rows already carry their own per-branch sums; merge them so a
+  // company-level figure is the sum of branches, not of nothing.
+  if (row.metricSums) {
+    for (const [key, value] of Object.entries(row.metricSums)) {
+      if (typeof value !== 'number') continue
+      acc.metricSums[key] = (acc.metricSums[key] || 0) + value
+      acc.metricCounts[key] = (acc.metricCounts[key] || 0) + 1
+    }
+  }
+  for (const [key, value] of Object.entries(row)) {
+    if (key === 'id' || key === 'month' || key === 'branchId' || typeof value !== 'number') continue
+    acc.metricSums[key] = (acc.metricSums[key] || 0) + value
+    acc.metricCounts[key] = (acc.metricCounts[key] || 0) + 1
+  }
   acc.rows += 1
   return acc
 }
@@ -42,8 +61,14 @@ function accumulate(acc, row) {
 function finish(acc) {
   const cost = acc.directCost + acc.opex
   const profit = acc.revenue - cost
+  const metricAvg = {}
+  for (const [key, sum] of Object.entries(acc.metricSums || {})) {
+    const n = acc.metricCounts[key] || 0
+    metricAvg[key] = n ? sum / n : 0
+  }
   return {
     ...acc,
+    metricAvg,
     cost,
     profit,
     margin: acc.revenue > 0 ? (profit / acc.revenue) * 100 : 0,
@@ -62,6 +87,33 @@ export function summarise(rows) {
 
 export function monthsOf(metrics) {
   return [...new Set(metrics.map((m) => m.month))].sort()
+}
+
+/**
+ * Months that actually carry a reported figure. A period key can exist with
+ * every value null (a month opened but never filled), and a screen that opens
+ * on one of those shows nothing but dashes.
+ */
+export function monthsWithData(metrics) {
+  // Base financial fields every row carries. A month that has only these was
+  // opened but never reported: the sector's own indicators are still empty, so
+  // a screen that opens on it shows a table of dashes.
+  const skip = new Set([
+    'month', 'branchId', 'id', 'tenantId',
+    'revenue', 'directCost', 'opex', 'disbursed', 'par30', 'clients',
+    'portfolio', 'collectionRate',
+  ])
+  const out = new Set()
+  for (const row of metrics || []) {
+    for (const [k, v] of Object.entries(row)) {
+      if (skip.has(k)) continue
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        out.add(row.month)
+        break
+      }
+    }
+  }
+  return [...out].sort()
 }
 
 /** Previous month key of a 'YYYY-MM' string. */
@@ -308,6 +360,16 @@ export function alertCopy(alert, t, fmt, pick) {
         body: t('alert.loss.body', { branch: branchLabel, value: fmt.moneyCompact(Math.abs(alert.amount)), period: fmt.monthLabel(alert.month) }),
         action: t('alert.loss.action'),
       }
+    case 'sector': {
+      const metric = { nameEn: alert.metricNameEn, nameAr: alert.metricNameAr, unit: alert.unit }
+      const value = String(alert.unit || '').includes('%') ? fmt.pct(alert.value, 1) : alert.unit === 'count' ? fmt.num(alert.value) : fmt.moneyCompact(alert.value)
+      const limit = alert.threshold == null ? '—' : String(alert.unit || '').includes('%') ? fmt.pct(alert.threshold, 0) : fmt.num(alert.threshold)
+      return {
+        title: t('alert.sector.title', { metric: pick(metric, 'name') }),
+        body: t('alert.sector.body', { branch: branchLabel, metric: pick(metric, 'name'), value, limit }),
+        action: t('alert.sector.action'),
+      }
+    }
     case 'collection':
       return {
         title: t('alert.collection.title'),

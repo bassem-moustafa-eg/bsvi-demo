@@ -3,9 +3,11 @@ import { AlertTriangle, Check, FileText, Paperclip, ShieldAlert, X } from 'lucid
 import { Badge } from './Ui'
 import { Field, Notice } from './GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useBranchLabel } from '../lib/branchLabel'
 import {
   REFERENCE_CURRENCY,
   approvalsNeeded,
+  approvalRecords,
   approvalsRecorded,
   categoryById,
   entryTypeById,
@@ -61,6 +63,10 @@ export function ApprovalProgress({ entry, policy }) {
  */
 export function RecordDetail({ entry, actions = [], onDecide }) {
   const { t, fmt, pick } = useLocale()
+  // The record detail is rendered in the drawer, in the decision dialog and on
+  // its own, so it resolves the branch name itself instead of relying on a
+  // helper its caller happened to define.
+  const branchLabel = useBranchLabel()
   if (!entry) return null
   const cat = categoryById(entry.category) || opCategoryById(entry.category)
   const policy = resolvePolicy(entry.grossAmount, [])
@@ -83,7 +89,7 @@ export function RecordDetail({ entry, actions = [], onDecide }) {
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
         <Row label={t('fc.f.description')} value={entry.description || '—'} />
         <Row label={t('fc.f.type')} value={entry.type ? t((entryTypeById(entry.type) || {}).labelKey || '') : '—'} />
-        <Row label={t('fc.f.branch')} value={entry.branchName || entry.branchId || '—'} />
+        <Row label={t('fc.f.branch')} value={branchLabel(entry.branchId, entry.branchName)} />
         <Row label={t('fc.f.period')} value={fmt.monthLabel(entry.period)} />
         <Row label={t('fc.f.date')} value={fmt.dateLabel(entry.date)} />
         <Row label={t('fc.f.category')} value={cat ? t(cat.labelKey) : entry.category ? t('fc.issue.unmapped') : '—'} />
@@ -135,11 +141,11 @@ export function RecordDetail({ entry, actions = [], onDecide }) {
 
       <div>
         <p className="kicker mb-1.5">{t('fc.approvalsTitle')}</p>
-        {(entry.approvals || []).length === 0 ? (
+        {approvalRecords(entry).length === 0 ? (
           <p className="text-[11.5px] text-[var(--muted)]">{t('fc.noApprovals')}</p>
         ) : (
           <ul className="space-y-1.5">
-            {entry.approvals.map((a, i) => (
+            {approvalRecords(entry).map((a, i) => (
               <li key={`${a.by}-${i}`} className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--line)] px-2 py-1.5">
                 <Check size={12} className="text-[#0a7a54] mt-0.5 shrink-0" />
                 <span className="min-w-0">
@@ -219,6 +225,7 @@ function Row({ label, value, strong }) {
 /** Decision dialog: note is required for return/reject, and always shown. */
 export function DecisionDialog({ entry, action, onClose, onSubmit, error, busy }) {
   const { t } = useLocale()
+  const branchLabel = useBranchLabel()
   const [note, setNote] = useState('')
   if (!entry || !action) return null
   const needsNote = action.note === 'required'

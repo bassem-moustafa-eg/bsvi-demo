@@ -1,3 +1,4 @@
+import { auditLabel, isSecurityAction } from '../lib/auditLabel'
 import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -44,7 +45,7 @@ export default function AdminHome() {
     const deadInvites = invites.filter((i) => ['expired', 'revoked', 'failed'].includes(i.status))
     const activeRoles = roles.filter((r) => r.status !== 'inactive')
     const rspActive = responsibilities.filter((r) => r.status === 'active')
-    const rspUnassigned = responsibilities.filter((r) => !r.ownerId && r.status !== 'archived')
+    const rspUnassigned = responsibilities.filter((r) => !r.ownerId && r.status === 'active')
 
     const govs = geo.filter((x) => x.level === 'governorate')
     const govsUsed = govs.filter((x) => branches.some((b) => b.govEn === x.nameEn))
@@ -62,7 +63,7 @@ export default function AdminHome() {
 
     const pendingReviews = reviews.filter((r) => r.status !== 'complete' && r.status !== 'completed')
 
-    const securityEvents = audit.filter((e) => /^(users|roles|invitation|access|geography|platform)\./.test(String(e.action || '')))
+    const securityEvents = audit.filter((e) => isSecurityAction(e.action))
 
     const dormant = users.filter((u) => {
       const last = u.lastActivity || u.lastActiveAt || u.lastLoginAt
@@ -100,16 +101,16 @@ export default function AdminHome() {
       <PageIntro title={g('gov.home.title')} subtitle={g('gov.home.sub')} />
 
       <Grid cols={4}>
-        <Card to="/admin/users" icon={Users} label={g('gov.home.users')} value={stats.activeUsers.length} hint={`${g('gov.home.activeUsers')} · ${fmt.num(users.length)} ${g('gov.home.users')}`} tone="teal" fmt={fmt} />
+        <Card to="/admin/users" icon={Users} label={g('gov.home.users')} value={users.length} hint={`${fmt.num(stats.activeUsers.length)} ${g('gov.home.activeUsers')}`} tone="teal" fmt={fmt} />
         <Card to="/admin/invitations" icon={Mail} label={g('gov.home.invitesPending')} value={stats.pendingInvites.length} hint={`${fmt.num(stats.deadInvites.length)} ${g('gov.home.invitesExpired')}`} tone={stats.pendingInvites.length ? 'warn' : 'pos'} fmt={fmt} />
-        <Card to="/admin/roles" icon={KeyRound} label={g('gov.home.roles')} value={stats.activeRoles.length} hint={`${fmt.num(roles.length)} ${g('gov.home.roles')}`} tone="info" fmt={fmt} />
+        <Card to="/admin/roles" icon={KeyRound} label={g('gov.home.roles')} value={roles.length} hint={`${fmt.num(stats.activeRoles.length)} ${g('gov.home.activeRoles')}`} tone="info" fmt={fmt} />
         <Card to="/admin/responsibilities" icon={ClipboardCheck} label={g('gov.home.respUnassigned')} value={stats.rspUnassigned.length} hint={`${fmt.num(stats.rspActive.length)} ${g('gov.home.respActive')}`} tone={stats.rspUnassigned.length ? 'warn' : 'pos'} fmt={fmt} />
       </Grid>
 
       <Grid cols={4} className="mt-3">
-        <Card to="/admin/branches" icon={Store} label={g('gov.home.branches')} value={branches.length} hint={`${fmt.num(stats.govsUsed.length)} / ${fmt.num(stats.govs.length)} ${g('gov.home.governorates')}`} tone="neutral" fmt={fmt} />
-        <Card to="/admin/geography" icon={MapPin} label={g('gov.home.governorates')} value={stats.govs.length} hint={`${fmt.num(stats.govsUsed.length)} ${g('gov.geo.withBranches')}`} tone="info" fmt={fmt} />
-        <Card to="/admin/organization" icon={Building2} label={g('gov.home.departments')} value={stats.depts.length} hint={`${fmt.num(units.length)} ${g('nav.organization')}`} tone="teal" fmt={fmt} />
+        <Card to="/admin/branches" icon={Store} label={g('gov.home.branches')} value={branches.length} hint={`\u2066${fmt.num(stats.govsUsed.length)} / ${fmt.num(stats.govs.length)}\u2069 ${g('gov.home.governorates')}`} tone="neutral" fmt={fmt} />
+        <Card to="/admin/geography" icon={MapPin} label={g('gov.home.governorates')} value={stats.govsUsed.length} hint={`${g('gov.home.ofGovernorates')} ${fmt.num(stats.govs.length)}`} tone="info" fmt={fmt} />
+        <Card to="/admin/organization" icon={Building2} label={g('gov.home.departments')} value={stats.depts.length} hint={`${fmt.num(units.length)} ${t('nav.organization')}`} tone="teal" fmt={fmt} />
         <Card to="/admin/exceptions" icon={ShieldAlert} label={g('gov.home.anomalies')} value={stats.conflicts.length} hint={`${fmt.num(stats.expiring.length)} ${g('gov.home.expiring')}`} tone={stats.conflicts.length ? 'neg' : 'pos'} fmt={fmt} />
       </Grid>
 
@@ -120,7 +121,7 @@ export default function AdminHome() {
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11.5px]">
-                <span className="text-[var(--muted)]">{g('gov.home.reviews')}</span>
+                <span className="text-[var(--muted)]">{g('gov.home.reviewsOpen')}</span>
                 <Badge tone={stats.pendingReviews.length ? 'warn' : 'pos'}>{fmt.num(stats.pendingReviews.length)}</Badge>
               </div>
               <div className="flex items-center justify-between text-[11.5px]">
@@ -152,7 +153,7 @@ export default function AdminHome() {
               {recent.map((e) => (
                 <li key={e.id || `${e.ts}-${e.action}`} className="py-1.5 flex flex-wrap items-center gap-2 text-[11px]">
                   <BadgeCheck size={11} className={e.outcome === 'success' ? 'text-[#0a7a54]' : 'text-[#b42318]'} />
-                  <span className="font-medium text-[var(--ink)]">{e.action}</span>
+                  <span className="font-medium text-[var(--ink)]">{auditLabel(e.action, lang)}</span>
                   <span className="text-[var(--muted)] truncate max-w-[22ch]">{lang === 'ar' ? e.actorAr : e.actorEn}</span>
                   <span className="ms-auto num text-[10px] text-[var(--muted)]">
                     {e.ts ? new Date(e.ts).toISOString().slice(0, 16).replace('T', ' ') : '—'}
@@ -177,11 +178,11 @@ export default function AdminHome() {
 
 function Card({ to, icon: Icon, label, value, hint, tone, fmt }) {
   return (
-    <Link to={to} className="card p-3.5 block hover:border-[var(--navy)] transition-colors">
+    <div className="card p-3.5 block">
       <div className="flex items-start justify-between gap-2">
         <Kpi label={label} value={fmt.num(value)} tone={tone} hint={hint} />
         <Icon size={14} className="text-[var(--muted)] shrink-0 mt-0.5" />
       </div>
-    </Link>
+    </div>
   )
 }

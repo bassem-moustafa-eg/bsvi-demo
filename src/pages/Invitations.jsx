@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react'
-import { AlertTriangle, Check, Copy, Mail, Send, ShieldAlert, UserPlus, X } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Check, Copy, KeyRound, Link2, Mail, MessageCircle, RotateCw, Send, UserPlus, X } from 'lucide-react'
 import { Badge, Card, Empty, PageIntro, Panel } from '../components/Ui'
 import { Field, Modal, Notice, NoAccess, Select, Tabs, TextInput } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useGovernance } from '../data/GovernanceProvider'
 import { useMembership } from '../data/MembershipProvider'
 import { useData } from '../data/DataProvider'
+import { supabase, backendInviteMail } from '../lib/backend'
 import { SCOPE_TYPES, effectivePermissions, scopeLabel } from '../data/governance'
 import {
   MEMBER_CATEGORIES, PRIVILEGED_ROLES, categoryById, delegationCheck, inviteState,
@@ -16,12 +17,12 @@ const ACTIVE_STATES = ['awaiting-approval', 'ready', 'sent', 'failed']
 const ARCHIVE_STATES = ['accepted', 'revoked', 'expired']
 
 export default function Invitations() {
-  const { t, fmt, pick } = useLocale()
+  const { t, fmt, pick, lang } = useLocale()
   const { can, me, roles, units, tree } = useGovernance()
   const { branches } = useData()
   const {
-    invitations, policy, createInvitations, sendInvitation, approveInvitation,
-    revokeInvitation, acceptInvitation, busy, lastError,
+    invitations, policy, createInvitations, sendInvitation, resendInvitation,
+    approveInvitation, revokeInvitation, busy, lastError,
   } = useMembership()
 
   const [tab, setTab] = useState('active')
@@ -34,19 +35,25 @@ export default function Invitations() {
   const [note, setNote] = useState('')
   const [review, setReview] = useState(false)
   const [result, setResult] = useState(null)
-  const [tokens, setTokens] = useState([])
+  const [channel, setChannel] = useState('email')
+  const [delivered, setDelivered] = useState([])
   const [copied, setCopied] = useState('')
+  const [rowLinks, setRowLinks] = useState({})
   const [actionMsg, setActionMsg] = useState('')
 
   const [confirmCancel, setConfirmCancel] = useState(null)
   const [cancelMsg, setCancelMsg] = useState(null)
 
-  const [acceptToken, setAcceptToken] = useState('')
-  const [acceptEmail, setAcceptEmail] = useState('')
-  const [acceptMsg, setAcceptMsg] = useState(null)
-
   const role = roles.find((r) => r.id === roleId)
-  const inviterPerms = useMemo(() => effectivePermissions(me?.roleIds, roles), [me, roles])
+  // The owner holds everything: the member row for an owner can carry no role
+  // list at all, and that must never stop them handing out a real role.
+  const inviterPerms = useMemo(
+    () =>
+      me?.isOwner
+        ? new Set((roles || []).flatMap((r) => r.permissions || []))
+        : effectivePermissions(me?.roleIds, roles),
+    [me, roles],
+  )
   const delegation = useMemo(() => delegationCheck(inviterPerms, role?.permissions || []), [inviterPerms, role])
   const addresses = parseEmailList(emails)
   const privileged = PRIVILEGED_ROLES.includes(roleId)
@@ -78,25 +85,104 @@ export default function Invitations() {
 
   const submit = async (andSend) => {
     setResult(null)
-    setTokens([])
+    setDelivered([])
     setReview(false)
+    setActionMsg('')
     try {
       const out = await createInvitations({ emails, category, roleIds: roleId ? [roleId] : [], scopeType, scopeId, expiryDays, note })
       setResult(out)
-      setTokens(out.created.map((c) => ({ id: c.id, email: c.email, token: c.token })))
       if (andSend && out.created.length) {
-        const messages = []
+        const rows = []
         for (const inv of out.created) {
-          const res = await sendInvitation(inv, inv.token)
-          messages.push(`${inv.email}: ${res?.ok ? t('inv.delivered') : res?.reason || t('inv.notDelivered')}`)
+          const res = await sendInvitation(inv, { channel })
+          rows.push({ email: inv.email, ...res })
         }
-        setActionMsg(messages.join(' · '))
+        setDelivered(rows)
+        const failed = rows.filter((r) => !r.ok).length
+        setActionMsg(
+          failed === 0
+            ? (channel === 'email' ? t('inv.sentAllMail') : t('inv.sentAllLink'))
+            : t('inv.sentSome', { n: fmt.num(rows.length - failed), m: fmt.num(failed) }),
+        )
       }
       setEmails('')
       setNote('')
     } catch (err) {
       setActionMsg(err?.message || t('inv.createFailed'))
     }
+  }
+
+  // The message names the company the invitee is joining, taken from the tenant
+  // row Postgres returns for the signed-in person, so a WhatsApp invite never
+  // names another company.
+  const [tenantName, setTenantName] = useState('')
+  useEffect(() => {
+    let live = true
+    supabase
+      .from('tenants')
+      .select('name,name_ar')
+      .limit(1)
+      .then(({ data }) => {
+        if (!live) return
+        const row = data?.[0]
+        setTenantName(row ? (lang === 'ar' ? row.name_ar || row.name : row.name) : '')
+      })
+    return () => {
+      live = false
+    }
+  }, [lang])
+
+  /**
+   * One-tap WhatsApp: the button opens WhatsApp on this device with the invite
+   * link and the app name already in the message, addressed to the invitee's
+   * number when one has been typed for that invitation. Nothing is sent from
+   * the server, so it costs nothing and needs no business number.
+   */
+  /**
+   * A minted link is mailed from the app: the invitation email goes out from the
+   * verified company sender, and the link stays on screen as the fallback.
+   */
+  const mailLink = async (email, link) => {
+    if (!email || !link) return null
+    try {
+      const out = await backendInviteMail({
+        email,
+        link,
+        company: tenantName || t('org.name'),
+        inviter: me ? (lang === 'ar' ? me.nameAr : me.nameEn) : '',
+        role: '',
+      })
+      setActionMsg(t('inv.mailSent', { email, id: out?.messageId || '—' }))
+      return out
+    } catch (err) {
+      setActionMsg(t('inv.mailFailed', { email, code: err?.detail?.message || err?.message || '—' }))
+      return null
+    }
+  }
+
+  const whatsappHref = (link, phone) => {
+    const digits = String(phone || '').replace(/[^0-9]/g, '')
+    const text = encodeURIComponent(`${t('inv.shareText', { company: tenantName || t('org.name') })}\n${link}`)
+    return digits ? `https://wa.me/${digits}?text=${text}` : `https://wa.me/?text=${text}`
+  }
+
+  const [phones, setPhones] = useState(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem('pvm.invPhones') || '{}') || {}
+    } catch {
+      return {}
+    }
+  })
+  const setPhone = (key, value) => {
+    setPhones((prev) => {
+      const next = { ...prev, [key]: value }
+      try {
+        window.localStorage.setItem('pvm.invPhones', JSON.stringify(next))
+      } catch {
+        /* private browsing keeps it for this page only */
+      }
+      return next
+    })
   }
 
   const doCancel = async () => {
@@ -107,7 +193,10 @@ export default function Invitations() {
     setTab('active')
   }
 
-  if (!can('users.invite')) {
+  // Reading the invitation ledger is a view right; minting and cancelling
+  // invitations is not.
+  const canInvite = can('users.invite')
+  if (!canInvite && !can('users.view')) {
     return (
       <div className="rise">
         <PageIntro title={t('nav.inviteMembers')} subtitle={t('inv.sub')} />
@@ -124,7 +213,7 @@ export default function Invitations() {
   const stateLabel = (inv) => t(`inv.state.${inviteState(inv)}`)
 
   const roleNameOf = (inv) => {
-    const r = roles.find((x) => x.id === (inv.roleIds || [])[0])
+    const r = roles.find((x) => x.id === ((inv.roleIds || [])[0] || inv.roleId))
     return r ? pick(r, 'name') : '—'
   }
 
@@ -160,6 +249,8 @@ export default function Invitations() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
         <div className="space-y-3 min-w-0">
+          {!canInvite ? <Notice tone="info">{t('gov.viewOnly')}</Notice> : null}
+          {canInvite && (
           <Panel title={t('inv.formTitle')} hint={t('inv.formHint')}>
             <div className="space-y-3">
               <Field label={t('inv.emails')} hint={t('inv.emailsHint')}>
@@ -217,6 +308,30 @@ export default function Invitations() {
                 <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('inv.notePlaceholder')} />
               </Field>
 
+              <Field label={t('inv.channel')} hint={channel === 'email' ? t('inv.channelEmailHint') : t('inv.channelLinkHint')}>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'email', label: t('inv.channelEmail'), icon: Mail },
+                    { id: 'link', label: t('inv.channelLink'), icon: Link2 },
+                  ].map((opt) => {
+                    const Icon = opt.icon
+                    const on = channel === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setChannel(opt.id)}
+                        className={`btn !h-8 ${on ? 'btn-teal' : ''}`}
+                        aria-pressed={on}
+                      >
+                        <Icon size={12} />
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </Field>
+
               {!delegation.ok ? (
                 <Notice tone="warn">
                   {t('inv.delegationBlock', { n: fmt.num(delegation.blocked.length), list: delegation.blocked.slice(0, 4).join(', ') })}
@@ -245,32 +360,67 @@ export default function Invitations() {
               </div>
             </div>
           </Panel>
+          )}
 
           {actionMsg ? <Notice className="mb-0">{actionMsg}</Notice> : null}
 
-          {tokens.length ? (
+          {delivered.length ? (
             <Card className="p-3.5 border-[rgba(20,184,166,0.35)] bg-[var(--teal-soft)]">
               <div className="flex items-start gap-2 mb-2">
-                <ShieldAlert size={14} className="text-[#0d7d72] shrink-0 mt-0.5" />
-                <p className="text-[11.5px] text-[#0d7d72] leading-relaxed">{t('inv.tokenOnce')}</p>
+                <Send size={14} className="text-[#0d7d72] shrink-0 mt-0.5" />
+                <p className="text-[11.5px] text-[#0d7d72] leading-relaxed">
+                  {delivered.some((d) => d.link) ? t('inv.linkOnce') : t('inv.mailSentNote')}
+                </p>
               </div>
               <div className="space-y-1.5">
-                {tokens.map((row) => (
-                  <div key={row.id} className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-white border border-[var(--line)] px-2 py-1.5">
-                    <span className="text-[11px] text-[var(--ink)] truncate flex-1" dir="ltr">
-                      {row.email}
-                    </span>
-                    <code className="text-[10px] text-[var(--muted)] truncate max-w-[160px]" dir="ltr">
-                      {row.token}
-                    </code>
-                    <button type="button" className="btn !h-6 !text-[10px]" onClick={() => copy(row.token)}>
-                      {copied === row.token ? <Check size={10} /> : <Copy size={10} />}
-                      {t('inv.copy')}
-                    </button>
+                {delivered.map((row) => (
+                  <div key={row.email} className="rounded-[var(--radius-sm)] bg-white border border-[var(--line)] px-2 py-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[var(--ink)] truncate flex-1" dir="ltr">
+                        {row.email}
+                      </span>
+                      <Badge tone={row.ok ? 'info' : 'warn'}>{row.ok ? t('inv.state.sent') : t('inv.state.failed')}</Badge>
+                      <span className="text-[10px] text-[var(--muted)]">{row.channel === 'link' ? t('inv.channelLink') : t('inv.channelEmail')}</span>
+                    </div>
+                    {row.link ? (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                        <button type="button" className="btn !h-6 !text-[10px]" onClick={() => copy(row.link)}>
+                          {copied === row.link ? <Check size={10} /> : <Copy size={10} />}
+                          {t('inv.copyLink')}
+                        </button>
+                        <input
+                          value={phones[row.email] || ''}
+                          onChange={(e) => setPhone(row.email, e.target.value)}
+                          placeholder={t('inv.phonePlaceholder')}
+                          aria-label={t('inv.phoneLabel')}
+                          dir="ltr"
+                          inputMode="tel"
+                          className="h-6 w-28 rounded-md border border-[var(--line)] bg-white px-1.5 text-[10.5px] text-[var(--ink)]"
+                        />
+                        <a
+                          className="btn btn-teal !h-6 !text-[10px]"
+                          href={whatsappHref(row.link, phones[row.email])}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={t('inv.openWhatsappHint')}
+                        >
+                          <MessageCircle size={10} />
+                          {t('inv.openWhatsapp')}
+                        </a>
+                        <p className="w-full text-[9.5px] leading-relaxed text-[var(--muted)]">{t('inv.openWhatsappHint')}</p>
+                        <code className="block w-full text-[9.5px] text-[var(--ink)] break-all whitespace-pre-wrap select-all leading-relaxed" dir="ltr">
+                          {row.link}
+                        </code>
+                      </div>
+                    ) : null}
+                    {!row.ok ? (
+                      <p className="text-[10px] text-[var(--warn)] mt-1" dir="auto">
+                        {row.reason || row.code}
+                      </p>
+                    ) : null}
                   </div>
                 ))}
               </div>
-              <p className="text-[10.5px] text-[#0d7d72] mt-2 leading-relaxed">{t('inv.tokenOnceBody')}</p>
             </Card>
           ) : null}
 
@@ -300,6 +450,7 @@ export default function Invitations() {
                       <th>{t('inv.colEmail')}</th>
                       <th className="hidden md:table-cell">{t('inv.colRole')}</th>
                       <th className="hidden lg:table-cell">{t('inv.colScope')}</th>
+                      <th className="hidden md:table-cell">{t('inv.colChannel')}</th>
                       <th>{t('inv.colState')}</th>
                       <th className="hidden md:table-cell">{tab === 'active' ? t('inv.colExpires') : t('inv.colClosed')}</th>
                       <th>{t('inv.colActions')}</th>
@@ -322,11 +473,27 @@ export default function Invitations() {
                           <td className="hidden lg:table-cell text-[11px] text-[var(--muted)]">
                             {inv.scopeType === 'tenant' ? t('scope.tenant') : `${inv.scopeType} · ${inv.scopeId}`}
                           </td>
+                          <td className="hidden md:table-cell text-[10.5px] text-[var(--muted)]">
+                            {inv.channel === 'link' ? t('inv.channelLink') : inv.channel === 'email' ? t('inv.channelEmail') : '—'}
+                          </td>
                           <td>
                             <Badge tone={inviteTone(state)}>{stateLabel(inv)}</Badge>
+                            {inv.openedAt && state === 'sent' ? (
+                              <div className="text-[9.5px] text-[var(--muted)] mt-0.5">{t('inv.openedAt', { d: fmt.dateLabel(inv.openedAt) })}</div>
+                            ) : null}
                             {inv.lastErrorCode ? (
                               <div className="text-[9.5px] text-[var(--warn)] mt-0.5" dir="ltr">
                                 {inv.lastErrorCode}
+                              </div>
+                            ) : null}
+                            {rowLinks[inv.email] ? (
+                              <div className="mt-1.5 space-y-1">
+                                <button type="button" className="btn !h-6 !text-[10px]" onClick={() => copy(rowLinks[inv.email])}>
+                                  {copied === rowLinks[inv.email] ? <Check size={10} /> : <Copy size={10} />}
+                                  {t('inv.copyLink')}
+                                </button>
+                                <code className="block w-full text-[9.5px] text-[var(--ink)] break-all whitespace-pre-wrap select-all leading-relaxed" dir="ltr">{rowLinks[inv.email]}</code>
+                                <p className="text-[9.5px] text-[var(--muted)] leading-relaxed">{t('inv.linkOnceRow')}</p>
                               </div>
                             ) : null}
                           </td>
@@ -349,15 +516,76 @@ export default function Invitations() {
                                       type="button"
                                       className="btn !h-6 !text-[10px]"
                                       onClick={async () => {
-                                        const token = tokens.find((x) => x.id === inv.id)?.token
-                                        const res = await sendInvitation(inv, token)
-                                        setActionMsg(`${inv.email}: ${res?.ok ? t('inv.delivered') : res?.reason || t('inv.notDelivered')}`)
+                                        const res = await sendInvitation(inv, { channel })
+                                        setActionMsg(`${inv.email}: ${res?.ok ? t('inv.delivered') : t(`inv.err.${res?.code || 'generic'}`) !== `inv.err.${res?.code || 'generic'}` ? t(`inv.err.${res?.code || 'generic'}`) : res?.reason || t('inv.notDelivered')}`)
+                                        if (res?.link) setDelivered([{ email: inv.email, ...res }])
                                       }}
                                     >
                                       <Send size={10} />
                                       {t('inv.send')}
                                     </button>
                                   ) : null}
+                                  {['ready', 'failed', 'sent', 'opened'].includes(state) ? (
+                                    <button
+                                      type="button"
+                                      className="btn !h-6 !text-[10px]"
+                                      onClick={async () => {
+                                        const res = await resendInvitation(inv, 'link')
+                                        if (res?.ok && res.link) {
+                                          setRowLinks((prev) => ({ ...prev, [inv.email]: res.link }))
+                                          setActionMsg(`${inv.email}: ${t('inv.linkReady')}`)
+                                        } else {
+                                          setActionMsg(
+                                            t(`inv.err.${res?.code || 'generic'}`) !== `inv.err.${res?.code || 'generic'}`
+                                              ? t(`inv.err.${res?.code || 'generic'}`, { n: fmt.num(res?.limit || res?.minutes || 0) })
+                                              : t('inv.notDelivered'),
+                                          )
+                                        }
+                                      }}
+                                    >
+                                      <Link2 size={10} />
+                                      {t('inv.linkAction')}
+                                    </button>
+                                  ) : null}
+                                  {state === 'sent' || state === 'opened' ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="btn !h-6 !text-[10px]"
+                                        onClick={async () => {
+                                          const res = await resendInvitation(inv, 'email')
+                                          setActionMsg(
+                                            res.ok
+                                              ? `${inv.email}: ${t('inv.resentMail')}`
+                                              : t(`inv.err.${res.code || 'generic'}`) !== `inv.err.${res.code || 'generic'}`
+                                                ? t(`inv.err.${res.code || 'generic'}`, { n: fmt.num(res.limit || res.minutes || 0) })
+                                                : t('inv.notDelivered'),
+                                          )
+                                        }}
+                                      >
+                                        <RotateCw size={10} />
+                                        {t('inv.resend')}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn !h-6 !text-[10px]"
+                                        onClick={async () => {
+                                          const res = await resendInvitation(inv, 'link')
+                                          if (res.ok && res.link) {
+                                            mailLink(inv.email, res.link)
+                                            setDelivered([{ email: inv.email, ok: true, channel: 'link', link: res.link, state: 'sent' }])
+                                            setActionMsg(`${inv.email}: ${t('inv.linkReady')}`)
+                                          } else {
+                                            setActionMsg(t(`inv.err.${res.code || 'generic'}`) !== `inv.err.${res.code || 'generic'}` ? t(`inv.err.${res.code || 'generic'}`, { n: fmt.num(res.limit || res.minutes || 0) }) : t('inv.notDelivered'))
+                                          }
+                                        }}
+                                      >
+                                        <MessageCircle size={10} />
+                                        {t('inv.shareWhatsApp')}
+                                      </button>
+                                    </>
+                                  ) : null}
+                                  {canInvite && (
                                   <button
                                     type="button"
                                     className="btn !h-6 !text-[10px] !text-[var(--neg)]"
@@ -366,6 +594,7 @@ export default function Invitations() {
                                     <X size={10} />
                                     {t('inv.cancel')}
                                   </button>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -385,33 +614,16 @@ export default function Invitations() {
 
         <div className="space-y-3">
           <Card className="p-3.5">
-            <div className="kicker mb-2">{t('inv.acceptTitle')}</div>
-            <p className="text-[11px] text-[var(--muted)] leading-relaxed mb-2">{t('inv.acceptHint')}</p>
-            <div className="space-y-2">
-              <TextInput placeholder={t('inv.token')} value={acceptToken} onChange={(e) => setAcceptToken(e.target.value)} dir="ltr" />
-              <TextInput placeholder={t('inv.acceptEmail')} value={acceptEmail} onChange={(e) => setAcceptEmail(e.target.value)} dir="ltr" type="email" />
-              <button
-                type="button"
-                className="btn btn-primary w-full"
-                disabled={!acceptToken || !acceptEmail || busy}
-                onClick={async () => {
-                  const res = await acceptInvitation({ token: acceptToken, emailAddress: acceptEmail })
-                  setAcceptMsg(res)
-                  if (res.ok) {
-                    setAcceptToken('')
-                    setAcceptEmail('')
-                  }
-                }}
-              >
-                {t('inv.accept')}
-              </button>
+            <div className="flex items-center gap-2 mb-2">
+              <KeyRound size={13} className="text-[var(--teal)]" />
+              <span className="text-[12px] font-semibold text-[var(--navy)]">{t('inv.flowTitle')}</span>
             </div>
-            {acceptMsg ? (
-              <p className={`text-[11px] mt-2 leading-relaxed ${acceptMsg.ok ? 'text-[#0a7a54]' : 'text-[var(--warn)]'}`}>
-                {acceptMsg.ok ? t('inv.acceptOk') : t(`inv.reason.${acceptMsg.reason}`) !== `inv.reason.${acceptMsg.reason}` ? t(`inv.reason.${acceptMsg.reason}`) : t('inv.acceptFailed')}
-              </p>
-            ) : null}
-            {lastError?.code === 'NO_CRYPTO' ? <p className="text-[10.5px] text-[var(--warn)] mt-2">{t('inv.noCrypto')}</p> : null}
+            <ol className="space-y-1.5 text-[10.5px] text-[var(--muted)] leading-relaxed list-decimal ms-4">
+              <li>{t('inv.flow1')}</li>
+              <li>{t('inv.flow2')}</li>
+              <li>{t('inv.flow3')}</li>
+            </ol>
+            <p className="text-[10px] text-[var(--muted)] mt-2 leading-relaxed border-t border-[var(--line)] pt-2">{t('inv.flowFoot')}</p>
           </Card>
 
           <Card className="p-3.5">

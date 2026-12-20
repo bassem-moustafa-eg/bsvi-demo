@@ -1,0 +1,110 @@
+{
+  "manufacturing": {
+    "name_en": "Factories and manufacturing",
+    "name_ar": "المصانع والتصنيع",
+    "terminology": {
+      "unit": "Production line", "unitAr": "خط إنتاج",
+      "branch": "Plant", "branchAr": "مصنع",
+      "branches": "Plants", "branchesAr": "مصانع",
+      "customer": "Customer", "customerAr": "عميل"
+    },
+    "weights": { "S": 0.2, "B": 0.25, "F": 0.25, "O": 0.2, "A": 0.1 },
+    "thresholds": {
+      "metrics": {
+        "scrap_pct": { "dir": "above", "warn": 3, "critical": 5 },
+        "downtime_pct": { "dir": "above", "warn": 6, "critical": 9 },
+        "otd_pct": { "dir": "below", "warn": 92, "critical": 86 },
+        "fpy_pct": { "dir": "below", "warn": 94, "critical": 90 },
+        "net_margin": { "dir": "below", "warn": 5, "critical": 0 }
+      },
+      "warnPct": 6, "criticalPct": 12
+    },
+    "metrics": [
+      { "id": "units_produced", "nameEn": "Units produced", "nameAr": "الوحدات المنتجة", "unit": "count", "dimension": "S", "formula": "sum(good_units)", "direction": "up", "target": null },
+      { "id": "capacity_utilisation", "nameEn": "Capacity utilisation", "nameAr": "استغلال الطاقة الإنتاجية", "unit": "%", "dimension": "S", "formula": "produced / capacity * 100", "direction": "up", "target": 82 },
+      { "id": "order_book", "nameEn": "Order book", "nameAr": "دفتر الطلبات", "unit": "EGP", "dimension": "S", "formula": "sum(open_order_value)", "direction": "up", "target": null },
+      { "id": "scrap_pct", "nameEn": "Scrap rate", "nameAr": "نسبة الهالك", "unit": "%", "dimension": "B", "formula": "scrap_units / produced * 100", "direction": "down", "target": 1.5 },
+      { "id": "downtime_pct", "nameEn": "Unplanned downtime", "nameAr": "توقف غير مخطط", "unit": "%", "dimension": "B", "formula": "unplanned_hours / planned_hours * 100", "direction": "down", "target": 4 },
+      { "id": "otd_pct", "nameEn": "On-time delivery", "nameAr": "التسليم في الموعد", "unit": "%", "dimension": "B", "formula": "on_time_deliveries / deliveries * 100", "direction": "up", "target": 95 },
+      { "id": "fpy_pct", "nameEn": "First pass yield", "nameAr": "نسبة الإنتاج من أول مرة", "unit": "%", "dimension": "B", "formula": "first_pass_units / produced * 100", "direction": "up", "target": 96 },
+      { "id": "material_cost_pct", "nameEn": "Material cost", "nameAr": "تكلفة المواد", "unit": "%", "dimension": "F", "formula": "material_cost / revenue * 100", "direction": "down", "target": 48 },
+      { "id": "energy_per_unit", "nameEn": "Energy cost per unit", "nameAr": "تكلفة الطاقة للوحدة", "unit": "EGP", "dimension": "F", "formula": "energy_cost / units_produced", "direction": "down", "target": 12 },
+      { "id": "gross_margin", "nameEn": "Gross margin", "nameAr": "هامش الربح الإجمالي", "unit": "%", "dimension": "F", "formula": "(revenue - material_cost - conversion_cost) / revenue * 100", "direction": "up", "target": 28 },
+      { "id": "units_per_labour_hour", "nameEn": "Units per labour hour", "nameAr": "وحدات لكل ساعة عمل", "unit": "count", "dimension": "O", "formula": "units_produced / labour_hours", "direction": "up", "target": 14 },
+      { "id": "changeover_min", "nameEn": "Changeover time", "nameAr": "زمن التغيير", "unit": "min", "dimension": "O", "formula": "avg(changeover_minutes)", "direction": "down", "target": 45 },
+      { "id": "work_orders_closed", "nameEn": "Work orders closed", "nameAr": "أوامر تشغيل مغلقة", "unit": "count", "dimension": "O", "formula": "count(closed work orders)", "direction": "up", "target": null },
+      { "id": "mttr_hours", "nameEn": "Mean time to repair", "nameAr": "متوسط زمن الإصلاح", "unit": "hours", "dimension": "O", "formula": "repair_hours / repairs", "direction": "down", "target": 3 },
+      { "id": "defect_ppm", "nameEn": "Defects per million", "nameAr": "العيوب لكل مليون", "unit": "count", "dimension": "A", "formula": "defects / produced * 1000000", "direction": "down", "target": 800 },
+      { "id": "returns_pct", "nameEn": "Customer returns", "nameAr": "مرتجعات العملاء", "unit": "%", "dimension": "A", "formula": "returned_units / shipped_units * 100", "direction": "down", "target": 1.2 },
+      { "id": "net_margin", "nameEn": "Net profit margin", "nameAr": "هامش الربح الصافي", "unit": "%", "dimension": "F", "formula": "(revenue - direct cost - opex) / revenue * 100", "direction": "up", "target": 9 }
+    ],
+    "reports": [
+      { "id": "production", "en": "Production and capacity", "ar": "الإنتاج والطاقة" },
+      { "id": "quality", "en": "Quality and scrap", "ar": "الجودة والهالك" },
+      { "id": "maintenance", "en": "Maintenance and downtime", "ar": "الصيانة والتوقف" },
+      { "id": "material", "en": "Material and conversion cost", "ar": "تكلفة المواد والتحويل" }
+    ],
+    "seed": {
+      "revenue": 5200000, "directCostPct": 0.66, "opexPct": 0.22,
+      "metrics": {
+        "units_produced": 61000, "capacity_utilisation": 84, "order_book": 9400000,
+        "scrap_pct": 2.6, "downtime_pct": 5.4, "otd_pct": 93.5, "fpy_pct": 95.2,
+        "material_cost_pct": 49.5, "energy_per_unit": 11.4, "gross_margin": 27.2,
+        "units_per_labour_hour": 13.1, "changeover_min": 52, "work_orders_closed": 38,
+        "mttr_hours": 3.6, "defect_ppm": 960, "returns_pct": 1.4
+      }
+    }
+  },
+  "passenger-transport": {
+    "name_en": "Passenger transport",
+    "name_ar": "نقل الركاب",
+    "terminology": {
+      "unit": "Route", "unitAr": "خط سير",
+      "branch": "Depot", "branchAr": "جراج",
+      "branches": "Depots", "branchesAr": "جراجات",
+      "customer": "Passenger", "customerAr": "راكب"
+    },
+    "weights": { "S": 0.2, "B": 0.25, "F": 0.25, "O": 0.2, "A": 0.1 },
+    "thresholds": {
+      "metrics": {
+        "ontime_pct": { "dir": "below", "warn": 92, "critical": 86 },
+        "cancellations_pct": { "dir": "above", "warn": 2, "critical": 4 },
+        "load_factor": { "dir": "below", "warn": 62, "critical": 52 },
+        "net_margin": { "dir": "below", "warn": 5, "critical": 0 }
+      },
+      "warnPct": 5, "criticalPct": 10
+    },
+    "metrics": [
+      { "id": "trips", "nameEn": "Trips operated", "nameAr": "الرحلات المشغلة", "unit": "count", "dimension": "S", "formula": "count(trips)", "direction": "up", "target": null },
+      { "id": "seats_sold", "nameEn": "Seats sold", "nameAr": "المقاعد المباعة", "unit": "count", "dimension": "S", "formula": "sum(passengers)", "direction": "up", "target": null },
+      { "id": "load_factor", "nameEn": "Load factor", "nameAr": "نسبة إشغال المقاعد", "unit": "%", "dimension": "S", "formula": "seats_sold / seats_offered * 100", "direction": "up", "target": 72 },
+      { "id": "ontime_pct", "nameEn": "On-time departures", "nameAr": "الانطلاق في الموعد", "unit": "%", "dimension": "B", "formula": "on_time_departures / departures * 100", "direction": "up", "target": 94 },
+      { "id": "cancellations_pct", "nameEn": "Cancelled trips", "nameAr": "رحلات ملغاة", "unit": "%", "dimension": "B", "formula": "cancelled / planned * 100", "direction": "down", "target": 1 },
+      { "id": "incidents_per_100k", "nameEn": "Incidents per 100k km", "nameAr": "حوادث لكل ١٠٠ ألف كم", "unit": "count", "dimension": "B", "formula": "incidents / km * 100000", "direction": "down", "target": 0.8 },
+      { "id": "fare_yield", "nameEn": "Fare per passenger-km", "nameAr": "متوسط الأجرة للراكب كيلومتر", "unit": "EGP", "dimension": "F", "formula": "fare_revenue / passenger_km", "direction": "up", "target": 0.9 },
+      { "id": "fuel_pct", "nameEn": "Fuel share of cost", "nameAr": "نسبة الوقود من التكلفة", "unit": "%", "dimension": "F", "formula": "fuel_cost / total_cost * 100", "direction": "down", "target": 32 },
+      { "id": "cost_per_km", "nameEn": "Cost per km", "nameAr": "التكلفة للكيلومتر", "unit": "EGP", "dimension": "O", "formula": "operating_cost / km", "direction": "down", "target": 9.5 },
+      { "id": "vehicle_utilisation", "nameEn": "Vehicle utilisation", "nameAr": "استغلال المركبات", "unit": "%", "dimension": "O", "formula": "vehicles_in_service / fleet_size * 100", "direction": "up", "target": 88 },
+      { "id": "trips_per_driver", "nameEn": "Trips per driver", "nameAr": "رحلات لكل سائق", "unit": "count", "dimension": "O", "formula": "trips / drivers", "direction": "up", "target": 22 },
+      { "id": "repeat_passengers", "nameEn": "Repeat passengers", "nameAr": "ركاب متكررون", "unit": "%", "dimension": "A", "formula": "repeat_passengers / passengers * 100", "direction": "up", "target": 45 },
+      { "id": "complaints_per_10k", "nameEn": "Complaints per 10k passengers", "nameAr": "شكاوى لكل ١٠ آلاف راكب", "unit": "count", "dimension": "A", "formula": "complaints / passengers * 10000", "direction": "down", "target": 3 },
+      { "id": "net_margin", "nameEn": "Net profit margin", "nameAr": "هامش الربح الصافي", "unit": "%", "dimension": "F", "formula": "(revenue - direct cost - opex) / revenue * 100", "direction": "up", "target": 8 }
+    ],
+    "reports": [
+      { "id": "routes", "en": "Route economics", "ar": "اقتصاديات الخطوط" },
+      { "id": "load", "en": "Load factor and demand", "ar": "الإشغال والطلب" },
+      { "id": "punctuality", "en": "Punctuality and cancellations", "ar": "الانتظام والإلغاء" },
+      { "id": "fleet", "en": "Fleet, fuel and cost per km", "ar": "الأسطول والوقود والتكلفة للكيلومتر" }
+    ],
+    "seed": {
+      "revenue": 3100000, "directCostPct": 0.62, "opexPct": 0.24,
+      "metrics": {
+        "trips": 1450, "seats_sold": 52000, "load_factor": 68.5,
+        "ontime_pct": 91.2, "cancellations_pct": 1.8, "incidents_per_100k": 0.9,
+        "fare_yield": 0.86, "fuel_pct": 34.5, "cost_per_km": 9.8,
+        "vehicle_utilisation": 86, "trips_per_driver": 20.4,
+        "repeat_passengers": 42, "complaints_per_10k": 3.4
+      }
+    }
+  }
+}

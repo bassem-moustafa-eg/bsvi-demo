@@ -39,7 +39,9 @@ export default function OperationalEntry() {
   const [uploading, setUploading] = useState(false)
   const [saved, setSaved] = useState(null)
 
-  const allowed = can('operations.enter')
+  // Viewing the operational entry screen is a view right; saving is not.
+  const canEnter = can('operations.enter')
+  const allowed = canEnter || can('operations.view')
 
   const scopedBranches = (branches || []).filter(
     (b) => (visibleBranchIds || []).includes(b.id) && b.status !== 'deactivated' && b.status !== 'archived',
@@ -123,6 +125,8 @@ export default function OperationalEntry() {
 
   return (
     <div className="rise">
+      <fieldset disabled={!canEnter} className="contents">
+      {!canEnter ? <Notice tone="info">{t('gov.viewOnly')}</Notice> : null}
       <PageIntro title={t('fc.opNew')} subtitle={t('fc.opSub')}>
         <button type="button" className="btn !h-8 !text-[11.5px]" onClick={() => navigate('/finance/records?tab=operational')}>
           <ArrowLeft size={13} className="rtl-flip" /> {t('fc.back')}
@@ -250,6 +254,7 @@ export default function OperationalEntry() {
           scope: draft.branchId ? (scopedBranches.find((b) => b.id === draft.branchId)?.code || '') : '—',
         })}
       </p>
+      </fieldset>
     </div>
   )
 }

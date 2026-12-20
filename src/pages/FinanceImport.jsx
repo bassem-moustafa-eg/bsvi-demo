@@ -4,11 +4,13 @@ import { CheckCircle2, FileUp, Upload, XCircle } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../components/Ui'
 import { NoAccess, Notice, Select } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useBranchLabel } from '../lib/branchLabel'
 import { useFinance } from '../data/FinanceProvider'
 import { IMPORT_FIELDS, detectMapping, mapRows, parseCsv } from '../data/finance'
 
 export default function FinanceImport() {
   const { t, fmt, pick } = useLocale()
+  const branchLabel = useBranchLabel()
   const navigate = useNavigate()
   const { can, branches, visibleEntries, importRows, settings, busy } = useFinance()
 
@@ -19,7 +21,9 @@ export default function FinanceImport() {
   const [message, setMessage] = useState(null)
   const [imported, setImported] = useState(null)
 
-  const allowed = can('financial.enter')
+  // Viewing the import screen is a view right; committing rows is not.
+  const canImport = can('financial.enter')
+  const allowed = canImport || can('financial.view')
 
   const duplicates = useMemo(() => {
     const map = {}
@@ -82,6 +86,10 @@ export default function FinanceImport() {
   return (
     <div className="rise">
       <PageIntro title={t('fc.impTitle')} subtitle={t('fc.impSub')} />
+
+      {!canImport ? <Notice tone="info">{t('gov.viewOnly')}</Notice> : null}
+
+      <fieldset disabled={!canImport} className="contents">
 
       {message ? <Notice tone={message.tone === 'info' ? 'info' : 'warn'}>{message.text}</Notice> : null}
 
@@ -215,7 +223,7 @@ export default function FinanceImport() {
                   <tr key={row.id} data-clickable="true" onClick={() => navigate('/finance/records')}>
                     <td className="num text-[11.5px] text-[var(--navy)]">{row.ref}</td>
                     <td className="text-[11px] text-[var(--muted)]">{fmt.dateLabel(row.createdAt)}</td>
-                    <td className="text-[11px] text-[var(--muted)]">{pick(row, 'branchName') || row.branchId}</td>
+                    <td className="text-[11px] text-[var(--muted)]">{branchLabel(row.branchId, row.branchName)}</td>
                     <td className="text-end num text-[11.5px]">{fmt.money(row.grossAmount)}</td>
                     <td className="text-[11px] text-[var(--muted)]">{t(`fc.status.${row.status}`)}</td>
                   </tr>
@@ -228,6 +236,7 @@ export default function FinanceImport() {
       {imported != null ? (
         <p className="text-[11px] text-[#0a7a54] mt-2">{t('fc.impDone', { n: imported })}</p>
       ) : null}
+      </fieldset>
     </div>
   )
 }

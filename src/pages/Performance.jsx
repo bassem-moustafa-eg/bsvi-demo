@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Database, Info, Search } from 'lucide-react'
 import { Badge, Bar, Card, Empty, Grid, Kpi, MonthSelect, PageIntro, Panel } from '../components/Ui'
+import MonthSourceNote from '../components/MonthSourceNote'
 import { NoAccess, Notice, Tabs } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useData } from '../data/DataProvider'
 import { useGovernance } from '../data/GovernanceProvider'
-import { branchRollup, delta, healthScore, prevMonth, summarise } from '../data/analytics'
+import { branchRollup, delta, healthScore, monthsWithData, prevMonth, summarise } from '../data/analytics'
+import { comparable, useMonthSource } from '../data/monthSource'
 import { useLiveShared } from '../lib/useLive'
 
 /** KPI id → value from an aggregated total. Percentages are recomputed from sums. */
@@ -37,6 +39,34 @@ const UNIT_OF = {
   par30: 'percent',
   clients: 'count',
   health_score: 'score',
+}
+
+const RATE_LIKE = /(_pct|_rate|_margin|_share|_factor|_yield|_hours|_min|_ppm|_utilisation|_per_[a-z0-9]+)$/
+const RATE_EXACT = new Set([
+  'occupancy', 'adr', 'revpar', 'cpor', 'avg_ticket', 'table_turns', 'basket_size',
+  'conversion', 'stock_turn', 'out_of_stock', 'load_factor', 'class_fill',
+  'trial_conversion', 'pt_attach', 'loyalty_share', 'repeat_passengers',
+  'repeat_guests', 'repeat_rate', 'delivery_mix', 'cod_days',
+])
+const isRateMetric = (id, def) =>
+  def?.unit === '%' || RATE_LIKE.test(id) || RATE_EXACT.has(id)
+
+/**
+ * A metric's value for a period. The twelve named resolvers cover the shared
+ * financials; every other metric is a column the sector reports by name, which
+ * the engine carries through in metricSums/metricAvg. Without this fallback a
+ * sector's own indicators had no value and the table printed a row of dashes.
+ */
+const resolveMetric = (id, totalsRow, def) => {
+  if (RESOLVERS[id]) return RESOLVERS[id](totalsRow)
+  if (!totalsRow) return null
+  const avg = totalsRow.metricAvg?.[id]
+  const sum = totalsRow.metricSums?.[id]
+  // A rate, a per-unit measure or a duration is averaged across locations; a
+  // count, a quantity or an amount is summed. Summing a defect rate or a
+  // changeover time across four plants prints a number no manager would read.
+  if (isRateMetric(id, def)) return avg ?? null
+  return sum ?? avg ?? null
 }
 
 const INDUSTRY_LIBRARY = [
@@ -80,8 +110,39 @@ export default function Performance() {
   const { t, fmt, pick, lang } = useLocale()
   const { can, me, visibleBranchIds, settings } = useGovernance()
   const { branches, metrics, months, month, setMonth } = useData()
+
+  const src = useMonthSource()
   const defsQ = useLiveShared('metric_definitions', { order: 'nameEn' })
   const defs = defsQ.data || []
+
+  // Months whose reported rows actually fill this sector's indicators. A month
+  // that carries only revenue and cost opens on a table of dashes, so the screen
+  // does not open there, and says so plainly if he picks it.
+  const coveredMonths = useMemo(() => {
+    const out = []
+    const allowedSet = new Set(visibleBranchIds || [])
+    for (const m of months) {
+      const rows = src.rowsFor(m).filter((r) => allowedSet.has(r.id))
+      if (!rows.length) continue
+      const monthTotals = summarise(rows)
+      const filled = defs.filter((d) => resolveMetric(d.id, monthTotals, d) != null).length
+      if (filled >= 2) out.push(m)
+    }
+    return out
+  }, [months, metrics, defs, visibleBranchIds, src])
+
+  const monthHasIndicators = coveredMonths.includes(month)
+  const nearestFilled = useMemo(
+    () => coveredMonths.filter((m) => m < month).pop() || coveredMonths.find((m) => m > month) || null,
+    [coveredMonths, month],
+  )
+  const monthIsEmpty = !monthHasIndicators
+  const jumped = useRef(false)
+  useEffect(() => {
+    if (jumped.current || monthHasIndicators || !nearestFilled) return
+    jumped.current = true
+    setMonth(nearestFilled)
+  }, [monthHasIndicators, nearestFilled, setMonth])
 
   const [tab, setTab] = useState('registry')
   const [query, setQuery] = useState('')
@@ -92,21 +153,32 @@ export default function Performance() {
   const allowed = new Set(visibleBranchIds || [])
   const scopeRows = useMemo(() => {
     if (!month) return []
-    return branchRollup(branches, metrics, month).filter((r) => allowed.has(r.id))
-  }, [branches, metrics, month, visibleBranchIds])
+    return src.rowsFor(month).filter((r) => allowed.has(r.id))
+  }, [branches, metrics, month, visibleBranchIds, src])
 
   const totals = useMemo(() => summarise(scopeRows), [scopeRows])
   const prev = prevMonth(month)
-  const prevRows = useMemo(
-    () => (prev ? branchRollup(branches, metrics, prev).filter((r) => allowed.has(r.id)) : []),
-    [branches, metrics, prev, visibleBranchIds],
-  )
+  const prevRows = useMemo(() => {
+    if (!prev) return []
+    const all = src.rowsFor(prev).filter((r) => allowed.has(r.id))
+    // A branch whose figures changed source between the two months cannot be
+    // compared month to month, so it is dropped from the previous side.
+    return comparable(scopeRows, all).prevRows
+  }, [branches, metrics, prev, visibleBranchIds, scopeRows])
   const prevTotals = useMemo(() => summarise(prevRows), [prevRows])
+  const droppedPrev = useMemo(() => {
+    if (!prev) return 0
+    const all = src.rowsFor(prev).filter((r) => allowed.has(r.id))
+    return Math.max(0, all.length - prevRows.length)
+  }, [prev, src, allowed, prevRows])
 
-  const valueOf = (id, totalsRow) => (RESOLVERS[id] ? RESOLVERS[id](totalsRow) : null)
+  const valueOf = (id, totalsRow, def) => resolveMetric(id, totalsRow, def)
 
-  const formatKpi = (id, value) => {
-    const unit = UNIT_OF[id]
+  const formatKpi = (id, value, def) => {
+    const declared = def?.unit
+    const unit =
+      UNIT_OF[id] ||
+      (declared === '%' ? 'percent' : declared === 'count' ? 'count' : /egp|currency|money/i.test(String(declared || '')) ? 'currency' : undefined)
     if (value == null || Number.isNaN(+value)) return '—'
     if (unit === 'currency') return fmt.moneyCompact(value)
     if (unit === 'percent') return fmt.pct(value)
@@ -177,11 +249,34 @@ export default function Performance() {
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
 
+      <MonthSourceNote info={src.infoFor(month)} />
+
+      {monthIsEmpty ? (
+        <Notice tone="warn">
+          {t('perf.emptyMonth', { month: fmt.monthLabel(month) })}{' '}
+          {nearestFilled ? (
+            <button
+              type="button"
+              className="font-medium underline"
+              onClick={() => setMonth(nearestFilled)}
+            >
+              {t('perf.goToMonth', { month: fmt.monthLabel(nearestFilled) })}
+            </button>
+          ) : null}
+        </Notice>
+      ) : null}
+
+      {droppedPrev > 0 && (
+        <p className="mb-2 flex items-center gap-2 text-[11.5px] leading-relaxed text-[var(--muted)]">
+          <Badge tone="info">{t('src.changed')}</Badge>
+          {t('src.skipped', { n: fmt.num(droppedPrev) })}
+        </p>
+      )}
       <Grid cols={4} className="mb-3">
         <Kpi label={t('perf.kpiKpis')} value={fmt.num(defs.length)} hint={t('perf.kpiKpisHint')} icon={Database} />
         <Kpi label={t('perf.kpiSelected')} value={formatKpi(selectedKpi, current)} tone={target == null ? 'neutral' : current >= target ? 'pos' : 'warn'} hint={selectedDef ? pick(selectedDef, 'name') : '—'} />
         <Kpi label={t('perf.kpiTarget')} value={target == null ? '—' : formatKpi(selectedKpi, target)} hint={t('perf.kpiTargetHint')} />
-        <Kpi label={t('perf.kpiCoverage')} value={`${fmt.num(missing.reported)} / ${fmt.num(missing.expected)}`} tone={missing.reported === missing.expected ? 'pos' : 'warn'} hint={t('perf.kpiCoverageHint')} />
+        <Kpi label={t('perf.kpiCoverage')} value={`\u2066${fmt.num(missing.reported)} / ${fmt.num(missing.expected)}\u2069`} tone={missing.reported === missing.expected ? 'pos' : 'warn'} hint={t('perf.kpiCoverageHint')} />
       </Grid>
 
       <Card className="p-0 overflow-hidden">
@@ -230,21 +325,18 @@ export default function Performance() {
                         <tr key={d.id} data-clickable="true" onClick={() => { setSelectedKpi(d.id); setTab('drill') }}>
                           <td>
                             <div className="font-medium text-[var(--navy)]">{pick(d, 'name')}</div>
-                            <div className="text-[10px] text-[var(--muted)]" dir="ltr">
-                              {d.id} · v{d.version}
-                            </div>
                           </td>
                           <td className="hidden md:table-cell text-[10.5px] text-[var(--muted)] max-w-[220px]" dir="ltr">
                             {d.formula}
                           </td>
                           <td className="hidden lg:table-cell text-[10.5px] text-[var(--muted)]">{d.aggregation}</td>
                           <td className="text-[12px] num font-medium text-[var(--navy)]">
-                            {formatKpi(d.id, v)}
+                            {formatKpi(d.id, v, d)}
                             {ok != null ? (
                               <span className={`ms-1 text-[10px] ${ok ? 'text-[#0a7a54]' : 'text-[var(--warn)]'}`}>{ok ? '▲' : '▼'}</span>
                             ) : null}
                           </td>
-                          <td className="hidden sm:table-cell text-[11px] num text-[var(--muted)]">{tg == null ? '—' : formatKpi(d.id, tg)}</td>
+                          <td className="hidden sm:table-cell text-[11px] num text-[var(--muted)]">{tg == null ? '—' : formatKpi(d.id, tg, d)}</td>
                           <td className="hidden xl:table-cell text-[10.5px] text-[var(--muted)]">{pick(d, 'owner')}</td>
                         </tr>
                       )

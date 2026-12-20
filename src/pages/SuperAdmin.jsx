@@ -93,22 +93,6 @@ export default function SuperAdmin() {
         </div>
       </div>
 
-      <Grid cols={3} className="mt-3">
-        <Kpi label={g('gov.sa.username')} value={SUPER_ADMIN_USERNAME} tone="teal" hint={g('gov.sa.holder')} />
-        <Kpi
-          label={g('gov.sa.holder')}
-          value={isAppOwner ? t('common.yes') || '✓' : '—'}
-          tone={isAppOwner ? 'pos' : 'neutral'}
-          hint={g('gov.sa.holderValue')}
-        />
-        <Kpi
-          label={g('gov.home.roles')}
-          value={fmt.num(activeAdmins.length)}
-          tone={activeAdmins.length ? 'info' : 'warn'}
-          hint={`${g('gov.home.users')}: ${fmt.num((users || []).length)}`}
-        />
-      </Grid>
-
       <Tabs
         value={tab}
         onChange={setTab}

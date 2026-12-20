@@ -1,9 +1,15 @@
 node_modules/
 dist/
-*.local.md
-credentials.local.md
 
 # local QA scripts and any credential file never ship
 *.cjs
 *-check.*
 *.local.md
+credentials.local.md
+
+# environment files: the project's public URL and anon key are documented in
+# .env.example; real files stay on the machine that runs the build
+.env
+.env.local
+.env.production
+.env.*.local

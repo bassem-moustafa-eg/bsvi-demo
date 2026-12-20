@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Paperclip, Plus, Save, Send, Trash2 } from 'lucide-react'
-import { Card, Empty, PageIntro, Panel } from '../components/Ui'
+import { ArrowLeft, BadgeCheck, Paperclip, Plus, Save, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { Badge, Card, Empty, PageIntro, Panel } from '../components/Ui'
 import { Field, Modal, NoAccess, Notice, Select, TextInput } from '../components/GovUi'
 import { RecordDetail, ValidationList, moneyOf } from '../components/FinRecord'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useFinance } from '../data/FinanceProvider'
+import { backendEnabled, backendRecords } from '../lib/backend'
 import { useGovernance } from '../data/GovernanceProvider'
 import {
   CATEGORIES,
@@ -55,7 +56,7 @@ const emptyDraft = (settings) => ({
 })
 
 export default function FinanceEntry() {
-  const { t, fmt, pick } = useLocale()
+  const { t, fmt, pick, lang } = useLocale()
   const navigate = useNavigate()
   const { id } = useParams()
   const { can, me, branches, visibleBranchIds, months } = useFinance()
@@ -68,6 +69,23 @@ export default function FinanceEntry() {
   const [draft, setDraft] = useState(() => (existing ? { ...existing } : emptyDraft(finance.settings)))
   const [touched, setTouched] = useState(false)
   const [message, setMessage] = useState(null)
+  // The signed attestation lives in Postgres, which is where the approval ran.
+  // The screen reads it there rather than trusting a local copy of it.
+  const [serverAttestation, setServerAttestation] = useState(null)
+  useEffect(() => {
+    if (!id || !backendEnabled) return
+    let alive = true
+    backendRecords()
+      .then((rows) => {
+        const row = (rows || []).find((r) => r.id === `financial_entries:${id}`)
+        const found = row?.data?.data?.attestation || row?.data?.attestation || null
+        if (alive) setServerAttestation(found)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [id, existing?.status])
   const [preview, setPreview] = useState(false)
   const [uploading, setUploading] = useState(false)
 
@@ -75,7 +93,12 @@ export default function FinanceEntry() {
     if (existing) setDraft({ ...existing })
   }, [existing?.id])
 
-  const allowed = can('financial.enter')
+  // Reading the record and writing it are different rights. A reviewer or an
+  // approver has to open the entry to act on it, so any financial right opens
+  // the screen; only financial.enter may change the fields.
+  const canEnter = can('financial.enter')
+  const allowed =
+    canEnter || can('financial.view') || can('financial.review') || can('financial.approve')
 
   const scopedBranches = (branches || []).filter(
     (b) =>
@@ -198,7 +221,7 @@ export default function FinanceEntry() {
     }
   }
 
-  const locked = existing && existing.status !== 'draft' && existing.status !== 'returned'
+  const locked = !canEnter || (existing && existing.status !== 'draft' && existing.status !== 'returned')
 
   if (!allowed) return <NoAccess title={t('fc.noPermTitle')} hint={t('fc.noPermHint')} />
 
@@ -480,6 +503,10 @@ export default function FinanceEntry() {
         </div>
       </div>
 
+      {existing?.attestation || serverAttestation ? (
+        <AttestationCard attestation={existing?.attestation || serverAttestation} t={t} fmt={fmt} lang={lang} />
+      ) : null}
+
       <Modal
         open={preview}
         onClose={() => setPreview(false)}
@@ -489,6 +516,121 @@ export default function FinanceEntry() {
       >
         <RecordDetail entry={compose()} />
       </Modal>
+    </div>
+  )
+}
+
+/**
+ * The approval attestation. It is not a summary written by the screen: every
+ * row is a check the database ran, its result, and the stored row it read. A
+ * failed check blocks the approval, so an attestation on screen always has a
+ * pass verdict and a signature over the whole object.
+ */
+function AttestationCard({ attestation, t, fmt, lang }) {
+  const checks = attestation.checks || []
+  // Older attestations were stored without a verdict field: the checks are the
+  // record, so the verdict is read from them rather than defaulting to a refusal.
+  const verdict =
+    attestation.verdict ||
+    (checks.length && checks.every((c) => c.result === 'pass') ? 'pass' : 'fail')
+  const label = (c) => (lang === 'ar' ? c.nameAr || c.nameEn : c.nameEn)
+  const detail = (c) => (lang === 'ar' ? c.detailAr || c.detailEn : c.detailEn)
+  const evidence = (c) => {
+    const e = c.evidence || {}
+    const parts = []
+    for (const [key, value] of Object.entries(e)) {
+      if (value == null || value === '') continue
+      if (Array.isArray(value)) {
+        parts.push(`${key}: ${value.length ? value.map((v) => v.name || v.url || JSON.stringify(v)).join(', ') : '—'}`)
+      } else if (typeof value === 'object') {
+        parts.push(`${key}: ${JSON.stringify(value)}`)
+      } else {
+        parts.push(`${key}: ${value}`)
+      }
+    }
+    return parts.join(' · ')
+  }
+  const tone = (r) => (r === 'pass' ? 'pos' : r === 'fail' ? 'neg' : 'neutral')
+  return (
+    <div className="mt-3">
+      <Panel title={t('fc.attestation')} hint={t('fc.attestationHint')}>
+        {(() => {
+          // An attestation belongs to ONE approval, so the card says which one
+          // and whether the record is still waiting. A band that needs two
+          // approvals must never read as if the record were approved.
+          const num = Number(attestation.approvalNumber || 1)
+          const need = Number(attestation.approvalsRequired || 1)
+          const isFinal = attestation.final === true || num >= need
+          const prior = Array.isArray(attestation.priorAttestations) ? attestation.priorAttestations : []
+          const line = isFinal
+            ? lang === 'ar'
+              ? `اعتماد ${num} من ${need} — الاعتماد مكتمل بهذا التوقيع.`
+              : `Approval ${num} of ${need} — this signature completes the approval.`
+            : lang === 'ar'
+              ? `اعتماد ${num} من ${need} — السجل ما زال بانتظار الاعتماد، ولم يُعتمد بعد.`
+              : `Approval ${num} of ${need} — the record is still waiting and is not approved yet.`
+          return (
+            <p className="text-[11.5px] leading-snug mb-2 text-[var(--ink-soft)]">
+              {line}
+              {prior.length ? (
+                <span className="text-[var(--muted)]">
+                  {' · '}
+                  {lang === 'ar' ? 'الاعتمادات السابقة: ' : 'Earlier approvals: '}
+                  {prior.map((p) => `${p.approvalNumber} (${p.by})`).join('، ')}
+                </span>
+              ) : null}
+            </p>
+          )
+        })()}
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <BadgeCheck size={14} className="text-[#0a7a54]" />
+          <Badge tone={verdict === 'pass' ? 'pos' : 'neg'}>
+            {verdict === 'pass' ? t('fc.attestationPassed') : t('fc.attestationFailedShort')}
+          </Badge>
+          <span className="text-[11px] text-[var(--muted)] num">
+            {t('fc.attestationChecks', { n: checks.length })}
+          </span>
+          <span className="text-[11px] text-[var(--muted)] num ms-auto" dir="ltr">
+            {attestation.id || ''}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>{t('fc.attestationCheck')}</th>
+                <th>{t('fc.attestationResult')}</th>
+                <th>{t('fc.attestationDetail')}</th>
+                <th>{t('fc.attestationEvidence')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {checks.map((c) => (
+                <tr key={c.id}>
+                  <td className="text-[11.5px] font-medium text-[var(--ink)]">{label(c)}</td>
+                  <td>
+                    <Badge tone={tone(c.result)}>
+                      {c.result === 'pass' ? t('fc.attestationPass') : c.result === 'fail' ? t('fc.attestationFail') : c.result}
+                    </Badge>
+                  </td>
+                  <td className="text-[11px] text-[var(--ink-soft)]">{detail(c)}</td>
+                  <td className="text-[10.5px] text-[var(--muted)] font-mono" dir="ltr">{evidence(c)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-2 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-2">
+          <ShieldCheck size={13} className="text-[var(--muted)] mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.07em] text-[var(--muted)]">{t('fc.attestationSignature')}</p>
+            <p className="text-[10.5px] font-mono text-[var(--ink-soft)] break-all" dir="ltr">
+              {attestation.signature || '—'}
+            </p>
+            <p className="text-[10.5px] text-[var(--muted)] mt-1">{t('fc.attestationSignatureNote')}</p>
+          </div>
+        </div>
+      </Panel>
     </div>
   )
 }

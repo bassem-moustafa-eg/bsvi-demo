@@ -5,6 +5,7 @@ import { Badge, Empty, Kpi, PageIntro, Panel, Grid, Segmented } from '../compone
 import { Drawer, Modal, NoAccess, Notice, Select, TextInput } from '../components/GovUi'
 import { DecisionDialog, RecordDetail, StatusPill, TypePill, moneyOf } from '../components/FinRecord'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useBranchLabel } from '../lib/branchLabel'
 import { useFinance } from '../data/FinanceProvider'
 import { download } from '../lib/download'
 import { storage } from '../lib/storage'
@@ -21,6 +22,7 @@ import {
 
 export default function FinanceRegister({ initialTab = 'financial' }) {
   const { t, fmt, pick } = useLocale()
+  const branchLabel = useBranchLabel()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const {
@@ -171,15 +173,6 @@ export default function FinanceRegister({ initialTab = 'financial' }) {
 
       {flash ? <Notice tone={flash.tone === 'info' ? 'info' : 'warn'}>{flash.text}</Notice> : null}
 
-      <Segmented
-        className="mb-3 mt-3"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'financial', label: t('nav.finRecords'), count: filtered.length },
-          { value: 'operational', label: t('nav.finOpRecords'), count: filteredOps.length },
-        ]}
-      />
 
       {tab === 'financial' ? (
         <Grid cols={4} className="mb-3">
@@ -258,7 +251,7 @@ export default function FinanceRegister({ initialTab = 'financial' }) {
                         </span>
                         {!ops ? <span className="mt-0.5 block"><TypePill type={row.type} /></span> : null}
                       </td>
-                      <td className="text-[11.5px] text-[var(--muted)]">{pick(row, 'branchName') || row.branchId}</td>
+                      <td className="text-[11.5px] text-[var(--muted)]">{branchLabel(row.branchId, row.branchName)}</td>
                       <td className="text-end num text-[11.5px]">
                         {ops ? `${fmt.num1(row.value)} · ${t(row.unit || 'op.unit.count')}` : moneyOf(fmt, row)}
                       </td>

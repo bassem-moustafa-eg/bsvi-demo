@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useLiveShared } from '../lib/useLive'
-import { monthsOf } from './analytics'
+import { monthsOf, monthsWithData } from './analytics'
 
 const DataContext = createContext(null)
 
@@ -14,16 +14,22 @@ export function DataProvider({ children }) {
   const plans = plansQ.data || []
 
   const months = useMemo(() => monthsOf(metrics), [metrics])
+  // The period the screens open on: the latest month that carries a figure, so
+  // nobody lands on an empty month and reads a screen of dashes.
+  const defaultMonth = useMemo(() => {
+    const filled = monthsWithData(metrics)
+    return filled.length ? filled[filled.length - 1] : months[months.length - 1] || null
+  }, [metrics, months])
   const [month, setMonth] = useState(null)
   // The period must exist on the render before the effect below runs, and when
   // rows arrive after mount. Derive it; do not wait for a state update.
-  const activeMonth = month && months.includes(month) ? month : months[months.length - 1] || null
+  const activeMonth = month && months.includes(month) ? month : defaultMonth
   if (typeof window !== 'undefined') window.__pvmDiag = { metrics: metrics.length, months: months.length, month: activeMonth }
 
   useEffect(() => {
-    if (!month && months.length) setMonth(months[months.length - 1])
-    if (month && months.length && !months.includes(month)) setMonth(months[months.length - 1])
-  }, [month, months])
+    if (!month && defaultMonth) setMonth(defaultMonth)
+    if (month && months.length && !months.includes(month)) setMonth(defaultMonth)
+  }, [month, months, defaultMonth])
 
   const value = useMemo(
     () => ({
@@ -38,6 +44,7 @@ export function DataProvider({ children }) {
       metrics,
       plans,
       months,
+      defaultMonth,
       latestMonth: months[months.length - 1] || null,
       previousMonth: months.length > 1 ? months[months.length - 2] : null,
       month: activeMonth,

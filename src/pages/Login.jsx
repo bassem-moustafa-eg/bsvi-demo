@@ -23,11 +23,12 @@ function Brand({ t }) {
 
 export default function Login() {
   const { t, lang, setLang, dir } = useLocale()
-  const { signIn } = useAuth()
+  const { signIn, signInGuest, guestError } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [guestBusy, setGuestBusy] = useState(false)
   const [error, setError] = useState('')
   const emailRef = useRef(null)
 
@@ -47,6 +48,18 @@ export default function Login() {
       else if (code === 'unavailable') setError(t('auth.error.unavailable'))
       else setError(t('auth.error.generic'))
       setBusy(false)
+    }
+  }
+
+  async function enterDemo() {
+    if (guestBusy || busy) return
+    setError('')
+    setGuestBusy(true)
+    try {
+      await signInGuest()
+    } catch (err) {
+      setError(err?.code === 'unavailable' ? t('auth.error.unavailable') : t('auth.error.generic'))
+      setGuestBusy(false)
     }
   }
 
@@ -133,6 +146,11 @@ export default function Login() {
               <label htmlFor="email" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-soft)]">
                 {t('auth.email')}
               </label>
+              {guestError && (
+                <div className="mb-2 rounded-md border border-[#f3d4d4] bg-[var(--neg-soft)] px-2.5 py-2 text-[11px] text-[#b91c1c]">
+                  {guestError}
+                </div>
+              )}
               <input
                 id="email"
                 ref={emailRef}
@@ -201,6 +219,34 @@ export default function Login() {
               )}
             </button>
           </form>
+
+          <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-[var(--line)]" />
+            <span className="text-[10.5px] font-medium uppercase tracking-wide text-[var(--muted)]">{t('auth.or')}</span>
+            <span className="h-px flex-1 bg-[var(--line)]" />
+          </div>
+
+          <button
+            type="button"
+            onClick={enterDemo}
+            disabled={guestBusy || busy}
+            data-testid="guest-entry"
+            className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-white text-[13.5px] font-semibold text-[var(--navy)] transition hover:border-[var(--teal)] hover:bg-[var(--teal-soft)] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            {guestBusy ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--navy)]/25 border-t-[var(--navy)]" />
+                {t('auth.guestOpening')}
+              </>
+            ) : (
+              <>
+                <Eye size={15} className="text-teal-600" />
+                {t('auth.guest')}
+                <ArrowRight size={15} className={dir === 'rtl' ? 'rotate-180' : undefined} />
+              </>
+            )}
+          </button>
+          <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">{t('auth.guestNote')}</p>
 
           <p className="mt-4 text-[11.5px] leading-relaxed text-[var(--muted)]">{t('auth.help')}</p>
 

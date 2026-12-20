@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Lightbulb, Search } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../components/Ui'
+import MonthSourceNote from '../components/MonthSourceNote'
 import { Field, NoAccess, Notice, Select, TextInput } from '../components/GovUi'
 import { useLocale } from '../i18n/LocaleProvider'
 import { intelCopy } from '../i18n/intelCopy'
 import { useIntel } from '../data/IntelProvider'
 import { useData } from '../data/DataProvider'
 import { branchRollup, prevMonth, summarise } from '../data/analytics'
+import { comparable, useMonthSource } from '../data/monthSource'
 import { OPPORTUNITY_STATUSES, deriveOpportunities, opportunityStatusMeta, opportunityTotal } from '../data/decision'
 
 const makeT = (lang) => (key, vars) => {
@@ -22,6 +24,7 @@ export default function Opportunities() {
   const dx = makeT(lang)
   const intel = useIntel()
   const { branches, metrics, months, month, setMonth, loading } = useData()
+  const src = useMonthSource()
 
   const [kind, setKind] = useState('all')
   const [priority, setPriority] = useState('all')
@@ -35,13 +38,13 @@ export default function Opportunities() {
 
   const model = useMemo(() => {
     if (!month) return null
-    const rows = branchRollup(branches, metrics, month)
+    const rows = src.rowsFor(month)
     const prevKey = prevMonth(month)
-    const prevRows = months.includes(prevKey) ? branchRollup(branches, metrics, prevKey) : []
+    const prevRows = months.includes(prevKey) ? comparable(rows, src.rowsFor(prevKey)).prevRows : []
     const group = summarise(rows)
     const opps = deriveOpportunities(rows, group, { month, prevRows })
     return { rows, group, opps }
-  }, [branches, metrics, month, months])
+  }, [branches, metrics, month, months, src])
 
   if (!intel.mayView) {
     return (
@@ -152,6 +155,8 @@ export default function Opportunities() {
           ))}
         </select>
       </PageIntro>
+
+      <MonthSourceNote info={src.infoFor(month)} />
 
       <Notice tone="info" className="mb-3">
         {dx('dx.opp.notice')}

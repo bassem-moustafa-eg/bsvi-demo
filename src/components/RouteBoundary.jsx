@@ -1,5 +1,17 @@
 import React from 'react'
 import { AlertTriangle, RotateCcw } from 'lucide-react'
+import { translate } from '../i18n/messages'
+
+/** The boundary sits outside the locale provider, so it reads the language the
+ * app stored rather than the context. A crash inside an Arabic screen must not
+ * answer in English. */
+const lang = () => {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage.getItem('pvm.lang')) || 'ar'
+  } catch {
+    return 'ar'
+  }
+}
 
 /**
  * A screen that throws must not take the whole workspace down. Each route
@@ -37,10 +49,10 @@ export default class RouteBoundary extends React.Component {
             <AlertTriangle size={20} />
           </div>
           <h1 className="text-[16px] font-semibold text-[var(--navy)]">
-            {this.props.title || 'This screen could not be displayed'}
+            {this.props.title || translate(lang(), 'common.crashTitle')}
           </h1>
           <p className="mx-auto mt-2 max-w-[30rem] text-[12.5px] leading-relaxed text-[var(--muted)]">
-            The rest of the workspace is unaffected. Reload this screen, or move to another one from the navigation.
+            {translate(lang(), 'common.crashBody')}
           </p>
           {import.meta.env.DEV ? (
             <pre className="mt-3 max-h-40 overflow-auto rounded-lg bg-[var(--neutral-soft)] p-3 text-start text-[10.5px] leading-relaxed text-[var(--ink-soft)]">
@@ -52,7 +64,7 @@ export default class RouteBoundary extends React.Component {
             onClick={() => this.setState({ error: null })}
             className="btn btn-primary mt-4"
           >
-            <RotateCcw size={14} /> Try again
+            <RotateCcw size={14} /> {translate(lang(), 'common.crashRetry')}
           </button>
         </div>
       </div>

@@ -139,14 +139,27 @@ export function MonthSelect({ months, value, onChange, className = '' }) {
   )
 }
 
-export function Empty({ title, hint }) {
+export function Empty({ title, hint, why }) {
   return (
-    <div className="py-10 px-4 text-center">
+    <div className="empty-note">
       <div className="mx-auto w-9 h-9 rounded-full bg-[var(--neutral-soft)] flex items-center justify-center mb-3">
         <span className="text-[var(--muted)] text-sm">–</span>
       </div>
-      <p className="text-[12.5px] font-medium text-[var(--ink)]">{title}</p>
-      {hint ? <p className="text-[11.5px] text-[var(--muted)] mt-1 max-w-sm mx-auto">{hint}</p> : null}
+      <p className="empty-note__title">{title}</p>
+      {hint ? <p className="empty-note__why">{hint}</p> : null}
+      {why ? <p className="empty-note__why">{why}</p> : null}
+    </div>
+  )
+}
+
+/** One loading shape for the whole app: it takes the form of what is coming. */
+export function Skeleton({ lines = 3, block = false, className = '' }) {
+  if (block) return <div className={`skeleton skeleton-block ${className}`} aria-hidden />
+  return (
+    <div className={className} aria-hidden>
+      {Array.from({ length: lines }).map((_, i) => (
+        <div key={i} className="skeleton skeleton-line" style={{ width: `${100 - i * 12}%` }} />
+      ))}
     </div>
   )
 }
@@ -168,7 +181,7 @@ export function HealthPill({ score }) {
 
 export function PageIntro({ title, subtitle, children }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
+    <div className="no-print flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
       <div className="min-w-0">
         <h1 className="text-[20px] md:text-[23px] font-semibold tracking-tight text-[var(--navy)] leading-tight">{title}</h1>
         <p className="text-[12.5px] text-[var(--muted)] mt-1 max-w-2xl leading-relaxed">{subtitle}</p>

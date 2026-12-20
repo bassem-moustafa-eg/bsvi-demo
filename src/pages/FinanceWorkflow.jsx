@@ -11,11 +11,13 @@ import {
   moneyOf,
 } from '../components/FinRecord'
 import { useLocale } from '../i18n/LocaleProvider'
+import { useBranchLabel } from '../lib/branchLabel'
 import { useFinance } from '../data/FinanceProvider'
-import { approvalsNeeded, resolvePolicy } from '../data/finance'
+import { approvalsNeeded, approvalsRecorded, resolvePolicy } from '../data/finance'
 
 export default function FinanceWorkflow({ initialTab = 'mine' }) {
   const { t, fmt, pick } = useLocale()
+  const branchLabel = useBranchLabel()
   const navigate = useNavigate()
   const {
     me,
@@ -83,20 +85,6 @@ export default function FinanceWorkflow({ initialTab = 'mine' }) {
         </button>
       </PageIntro>
 
-      <Tabs
-        value={tab}
-        onChange={(next) => {
-          setTab(next)
-          setError(null)
-        }}
-        tabs={[
-          { id: 'mine', label: t('fc.tabMine'), count: lists.mine.length },
-          { id: 'review', label: t('fc.tabReview'), count: lists.review.length },
-          { id: 'approval', label: t('fc.tabApproval'), count: lists.approval.length },
-          { id: 'returned', label: t('fc.tabReturned'), count: lists.returned.length },
-        ]}
-        className="mb-3"
-      />
 
       {tab === 'approval' && policyRows.length ? (
         <Panel
@@ -202,7 +190,7 @@ export default function FinanceWorkflow({ initialTab = 'mine' }) {
                           ) : null}
                         </span>
                       </td>
-                      <td className="text-[11.5px] text-[var(--muted)]">{pick(row, 'branchName') || row.branchId}</td>
+                      <td className="text-[11.5px] text-[var(--muted)]">{branchLabel(row.branchId, row.branchName)}</td>
                       <td className="text-end num text-[11.5px]">
                         {ops ? `${fmt.num1(row.value)} · ${t(row.unit || 'op.unit.count')}` : moneyOf(fmt, row)}
                       </td>
@@ -210,7 +198,7 @@ export default function FinanceWorkflow({ initialTab = 'mine' }) {
                         <StatusPill status={row.status} />
                         {row.status === 'pending_approval' && policy ? (
                           <span className="block mt-1 text-[9.5px] text-[var(--muted)] num">
-                            {t('fc.approvalProgress', { n: (row.approvals || []).length, m: approvalsNeeded(policy) })}
+                            {t('fc.approvalProgress', { n: approvalsRecorded(row), m: approvalsNeeded(policy) })}
                           </span>
                         ) : null}
                       </td>

@@ -31,7 +31,9 @@ export default function AccessExceptions() {
   const [msg, setMsg] = useState(null)
   const [confirm, setConfirm] = useState(null)
 
+  // Reading the exception list is a view right; granting and revoking one is not.
   const mayManage = can('users.roles') || can('roles.assign')
+  const mayView = mayManage || can('users.view') || can('roles.view')
 
   const myPerms = useMemo(() => effectivePermissions(me?.roleIds, roles), [me, roles])
 
@@ -59,7 +61,7 @@ export default function AccessExceptions() {
     [exceptions],
   )
 
-  if (!mayManage) {
+  if (!mayView) {
     return (
       <div className="rise">
         <PageIntro title={t('pex.title')} subtitle={t('pex.sub')} />
@@ -147,12 +149,15 @@ export default function AccessExceptions() {
   return (
     <div className="rise">
       <PageIntro title={t('pex.title')} subtitle={t('pex.sub')}>
-        <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-          {t('pex.new')}
-        </button>
+        {mayManage && (
+          <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+            {t('pex.new')}
+          </button>
+        )}
       </PageIntro>
 
       <Notice className="mb-3">{t('pex.rule')}</Notice>
+      {!mayManage ? <Notice tone="info" className="mb-3">{t('gov.viewOnly')}</Notice> : null}
 
       {msg ? (
         <p className={`text-[11.5px] mb-3 ${msg.ok ? 'text-[#0a7a54]' : 'text-[var(--warn)]'}`}>{msg.text}</p>
@@ -206,7 +211,7 @@ export default function AccessExceptions() {
                           </Badge>
                         </td>
                         <td>
-                          {state === 'active' ? (
+                          {mayManage && state === 'active' ? (
                             <button type="button" className="btn !h-6 !text-[10px] !text-[var(--neg)]" onClick={() => setConfirm(row)}>
                               {t('pex.revoke')}
                             </button>

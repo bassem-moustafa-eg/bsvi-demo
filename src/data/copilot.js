@@ -31,7 +31,9 @@ export const COPILOT = {
     perMinute: 10,
     maxPromptChars: 7000,
     maxAnswerChars: 6000,
-    timeoutMs: 115000,
+    // Short on purpose: a free model that has not answered in a few seconds is
+    // not going to, and the reader gets the computed answer instead of a wait.
+    timeoutMs: 14000,
   },
   notes: {
     noResponseFormat: 'The free endpoint does not support response_format, so structured output is validated by PVM, never demanded from the provider.',
@@ -114,7 +116,7 @@ export function buildCopilotContext({ periodLabel, scopeLabel, currency, rows, w
   )
 
   const text = [
-    'PVM DEMO CONTEXT — fictional dataset, organisation "Nile Growth Finance" (microfinance demo).',
+    'PVM DEMO CONTEXT — fictional dataset, organisation "Demonstration Company" (microfinance demo).',
     `Period: ${periodLabel}. Scope: ${scopeLabel}. Currency: ${currency}. Data mode: DEMO_ONLY.`,
     '',
     'LOCATION FIGURES',

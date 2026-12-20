@@ -46,7 +46,7 @@ export default function AccessSettings({ initialTab = 'policy' }) {
   if (!can('configuration.view') && !can('users.view')) {
     return (
       <div className="rise">
-        <PageIntro title={t('nav.accessSettings')} subtitle={t('acc.sub')} />
+        <PageIntro title={initialTab === 'guests' ? t('nav.guests') : t('nav.accessSettings')} subtitle={initialTab === 'guests' ? t('acc.guestsSub') : t('acc.sub')} />
         <NoAccess title={t('gov.noAccessTitle')} hint={t('gov.noAccessBody', { role: me ? pick(me, 'name') : '—' })} />
       </div>
     )
@@ -54,7 +54,7 @@ export default function AccessSettings({ initialTab = 'policy' }) {
 
   return (
     <div className="rise">
-      <PageIntro title={t('nav.accessSettings')} subtitle={t('acc.sub')}>
+      <PageIntro title={initialTab === 'guests' ? t('nav.guests') : t('nav.accessSettings')} subtitle={initialTab === 'guests' ? t('acc.guestsSub') : t('acc.sub')}>
         {canEdit ? (
           <button type="button" className="btn btn-teal" onClick={save} disabled={busy || !draft}>
             <Save size={13} />
@@ -64,8 +64,8 @@ export default function AccessSettings({ initialTab = 'policy' }) {
       </PageIntro>
 
       <Grid cols={4} className="mb-3">
-        <Kpi label={t('acc.kpiSeats')} value={`${fmt.num(members.filter((m) => !m.external).length)} / ${fmt.num(current.seatLimit)}`} tone={members.filter((m) => !m.external).length > current.seatLimit ? 'warn' : 'neutral'} />
-        <Kpi label={t('acc.kpiGuests')} value={`${fmt.num(externalMembers.length)} / ${fmt.num(current.guestAllowance)}`} tone={externalMembers.length > current.guestAllowance ? 'warn' : 'neutral'} />
+        <Kpi label={t('acc.kpiSeats')} value={`\u2066${fmt.num(members.filter((m) => !m.external).length)} / ${fmt.num(current.seatLimit)}\u2069`} tone={members.filter((m) => !m.external).length > current.seatLimit ? 'warn' : 'neutral'} />
+        <Kpi label={t('acc.kpiGuests')} value={`\u2066${fmt.num(externalMembers.length)} / ${fmt.num(current.guestAllowance)}\u2069`} tone={externalMembers.length > current.guestAllowance ? 'warn' : 'neutral'} />
         <Kpi label={t('acc.kpiExternal')} value={current.allowExternal ? t('common.on') : t('common.off')} tone={current.allowExternal ? 'pos' : 'warn'} />
         <Kpi label={t('acc.kpiSelfReg')} value={current.selfRegistration ? t('common.on') : t('common.off')} tone={current.selfRegistration ? 'neg' : 'pos'} />
       </Grid>
@@ -80,7 +80,6 @@ export default function AccessSettings({ initialTab = 'policy' }) {
             onChange={setTab}
             tabs={[
               { id: 'policy', label: t('acc.tabPolicy') },
-              { id: 'guests', label: t('acc.tabGuests'), count: externalMembers.length },
               { id: 'identity', label: t('acc.tabIdentity') },
             ]}
           />

@@ -12,12 +12,39 @@ const URL = import.meta.env.VITE_SUPABASE_URL || ''
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
 export const backendEnabled = Boolean(URL && ANON)
+export const backendUrl = URL
+export const backendAnon = ANON
 
 export const supabase = backendEnabled
   ? createClient(URL, ANON, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })
   : null
+
+/**
+ * An invitation or password-reset link arrives with its tokens in the address
+ * bar. The client is deliberately not set to read the URL on its own, so the
+ * tokens are taken here, once, and turned into a session. Returns true when a
+ * link was consumed, which is the caller's signal to ask for a password.
+ */
+export async function backendAcceptInviteLink() {
+  if (!supabase || typeof window === 'undefined') return false
+  const hash = window.location.hash || ''
+  if (!/access_token=/.test(hash)) return false
+  if (!/type=(invite|recovery|signup)/.test(hash)) return false
+  // The link lands on `#/set-password#access_token=...`, so the token fragment
+  // is the part after the LAST '#'. Parsing the whole hash put the route and the
+  // first token in one key and lost the session entirely.
+  const fragment = hash.split('#').filter(Boolean).pop() || ''
+  const params = new URLSearchParams(fragment)
+  const access_token = params.get('access_token')
+  const refresh_token = params.get('refresh_token')
+  if (!access_token || !refresh_token) return false
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token })
+  if (error) return false
+  window.history.replaceState(null, '', `${window.location.pathname}#/set-password`)
+  return true
+}
 
 export async function backendSignIn(email, password) {
   if (!supabase) throw new Error('NO_BACKEND')
@@ -28,6 +55,49 @@ export async function backendSignIn(email, password) {
     throw err
   }
   return data
+}
+
+/**
+ * The public demo account, without shipping its password to the browser: the
+ * demo-guest function mints a session server-side and this only adopts it.
+ */
+export async function backendGuestSignIn() {
+  if (!supabase) throw new Error('NO_BACKEND')
+  const res = await fetch(`${URL}/functions/v1/demo-guest`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body?.access_token) throw new Error(body?.error || 'GUEST_UNAVAILABLE')
+  const { error } = await supabase.auth.setSession({
+    access_token: body.access_token,
+    refresh_token: body.refresh_token,
+  })
+  if (error) throw error
+  return body
+}
+
+/**
+ * Sends one invitation email through the project's own function, which talks to
+ * Brevo with a key the browser never sees. Returns Brevo's message id so the
+ * screen can show whether the mail was accepted for delivery.
+ */
+export async function backendInviteMail({ email, link, company, inviter, role }) {
+  if (!supabase) throw new Error('NO_BACKEND')
+  const res = await fetch(`${URL}/functions/v1/invite-mail`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, link, company, inviter, role }),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body?.sent) {
+    const err = new Error(body?.error || 'INVITE_MAIL_FAILED')
+    err.detail = body?.detail || null
+    err.status = res.status
+    throw err
+  }
+  return body
 }
 
 export async function backendSignOut() {
@@ -99,27 +169,92 @@ export async function backendMemberRaw() {
   return Array.isArray(rows) && rows.length ? rows[0] : null
 }
 
+/**
+ * The company the signed-in person belongs to. Every write has to carry it:
+ * the row-level policy on records compares the row's tenant with the writer's
+ * own, so a row written without it is refused by Postgres, not by the screen.
+ */
+let tenantCache = null
+export async function backendTenantId() {
+  if (tenantCache) return tenantCache
+  // Only a real answer is cached: a call made before sign-in must not pin the
+  // company to nothing for the rest of the session.
+  try {
+    const member = await backendMemberRaw()
+    if (member?.tenant_id) tenantCache = member.tenant_id
+  } catch {
+    /* not signed in yet, ask again next time */
+  }
+  return tenantCache
+}
+
+/**
+ * Record ids are the database primary key, and the starter rows of every
+ * company carry the same document ids, so a plain "collection:doc" id belongs
+ * to whichever company wrote it first. When a write is refused because the id
+ * is held by another company, the same document is written under a
+ * company-qualified id instead, and remembered for the session. Reads are
+ * unaffected: the app keys rows by doc_id, which Postgres has already scoped to
+ * this company.
+ */
+const qualified = new Set()
+/**
+ * Remember which documents this company already holds under a qualified id, so
+ * a later session goes straight to the right key instead of being refused once
+ * per document.
+ */
+export function rememberQualifiedRecords(records, tenantId) {
+  if (!tenantId) return
+  for (const rec of records || []) {
+    const id = String(rec?.id || '')
+    if (!id.includes(`:${tenantId}:`)) continue
+    const [collection, , ...rest] = id.split(':')
+    const docId = rest.join(':')
+    if (collection && docId) qualified.add(docKey(collection, docId))
+  }
+}
+const docKey = (collection, docId) => `${collection}:${docId}`
+const qualifiedId = (collection, tenantId, docId) => `${collection}:${tenantId}:${docId}`
+
 export async function backendUpsert(collection, docId, payload, scope = {}) {
   if (!supabase) throw new Error('NO_BACKEND')
+  const tenantId = await backendTenantId()
   const row = {
     id: `${collection}:${docId}`,
     collection,
     doc_id: String(docId),
+    tenant_id: tenantId,
     branch_id: scope.branchId ?? payload?.branchId ?? null,
     region_id: scope.regionId ?? null,
     // Same wrapper the seeded rows use, so reads are uniform.
     data: { id: String(docId), data: payload, updatedAt: new Date().toISOString() },
     updated_at: new Date().toISOString(),
   }
-  const { error } = await supabase.from('records').upsert(row, { onConflict: 'id' })
+  const useQualified = qualified.has(docKey(collection, docId)) && tenantId
+  const first = useQualified ? { ...row, id: qualifiedId(collection, tenantId, docId) } : row
+  let { error } = await supabase.from('records').upsert(first, { onConflict: 'id' })
+  if (error && !useQualified && tenantId) {
+    // The id is taken by another company: write the same document under a
+    // company-qualified id rather than touching a row that is not ours.
+    qualified.add(docKey(collection, docId))
+    const retry = { ...row, id: qualifiedId(collection, tenantId, docId) }
+    const second = await supabase.from('records').upsert(retry, { onConflict: 'id' })
+    if (!second.error) return retry
+    throw second.error
+  }
   if (error) throw error
-  return row
+  return first
 }
 
 export async function backendDelete(collection, docId) {
   if (!supabase) throw new Error('NO_BACKEND')
-  const { error } = await supabase.from('records').delete().eq('id', `${collection}:${docId}`)
-  if (error) throw error
+  const tenantId = await backendTenantId()
+  const ids = [`${collection}:${docId}`]
+  if (tenantId) ids.push(qualifiedId(collection, tenantId, docId))
+  for (const id of ids) {
+    const { error } = await supabase.from('records').delete().eq('id', id)
+    if (!error) return
+  }
 }
 
 /**
@@ -152,4 +287,169 @@ export async function askAnalyst({ question, context, lang = 'en', history = [] 
     throw err
   }
   return json
+}
+
+/**
+ * Ask the analyst and read the answer as it streams.
+ *
+ * The edge function holds the model key, enforces the daily allowance before it
+ * spends a call, and streams tokens back as server-sent events. Nothing about
+ * the provider (key, URL, model order) reaches this side.
+ */
+export async function askAnalystStream({
+  question,
+  context,
+  lang = 'en',
+  history = [],
+  onMeta,
+  onDelta,
+  onSilence,
+  silenceMs = 8000,
+  signal,
+  firstTokenMs = 40000,
+  hardCapMs = 60000,
+}) {
+  if (!backendEnabled) throw new Error('NO_BACKEND')
+  const session = await backendSession()
+  if (!session?.access_token) throw new Error('NOT_SIGNED_IN')
+
+  // Two client-side deadlines, because a reader must never be left watching a
+  // spinner. The first covers "no token yet"; the second caps the whole answer.
+  // Both are ours, so they fire even if the server never sends a terminal event.
+  const local = new AbortController()
+  const onOuterAbort = () => local.abort()
+  if (signal) {
+    if (signal.aborted) local.abort()
+    else signal.addEventListener('abort', onOuterAbort, { once: true })
+  }
+  let firstTokenSeen = false
+  let timedOut = false
+  const firstTimer = setTimeout(() => {
+    if (!firstTokenSeen) {
+      timedOut = true
+      local.abort()
+    }
+  }, firstTokenMs)
+  // No token yet: tell the caller so it can put something useful on screen, but
+  // keep reading, so the server still finishes (and refunds) its own request.
+  const silenceTimer = setTimeout(() => {
+    if (!firstTokenSeen) onSilence?.()
+  }, silenceMs)
+  const capTimer = setTimeout(() => {
+    timedOut = true
+    local.abort()
+  }, hardCapMs)
+  const cleanup = () => {
+    clearTimeout(firstTimer)
+    clearTimeout(silenceTimer)
+    clearTimeout(capTimer)
+    if (signal) signal.removeEventListener('abort', onOuterAbort)
+  }
+
+  let res
+  try {
+    res = await fetch(`${URL}/functions/v1/ai`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: ANON,
+      Authorization: `Bearer ${session.access_token}`,
+    },
+      body: JSON.stringify({ question, context, lang, history, stream: true }),
+      signal: local.signal,
+    })
+  } catch (e) {
+    cleanup()
+    if (timedOut) return { text: '', meta: null, done: null, failure: { code: 'timeout' } }
+    throw e
+  }
+
+  if (!res.ok) {
+    cleanup()
+    const json = await res.json().catch(() => ({}))
+    const err = new Error(json.error || 'ASSISTANT_UNAVAILABLE')
+    err.status = res.status
+    err.quota = json.quota || null
+    throw err
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let text = ''
+  let meta = null
+  let finishedEvent = null
+  let failure = null
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const events = buffer.split('\n\n')
+    buffer = events.pop() ?? ''
+    for (const event of events) {
+      const line = event.split('\n').find((l) => l.startsWith('data:'))
+      if (!line) continue
+      let payload
+      try {
+        payload = JSON.parse(line.slice(5).trim())
+      } catch {
+        continue
+      }
+        if (payload.type === 'meta') {
+          meta = payload.quota || null
+          onMeta?.(meta)
+        } else if (payload.type === 'delta') {
+          firstTokenSeen = true
+          text += payload.text
+          onDelta?.(payload.text, text)
+        } else if (payload.type === 'done') {
+          finishedEvent = payload
+        } else if (payload.type === 'error') {
+          failure = payload
+        }
+      }
+    }
+  } catch (e) {
+    // An abort is our own deadline firing: report it as a timeout, not a crash.
+    if (!timedOut && !local.signal.aborted) throw e
+  } finally {
+    cleanup()
+    try {
+      await reader.cancel()
+    } catch {
+      /* already closed */
+    }
+  }
+
+  // A stream that ends without a terminal event is a failed answer, not an empty one.
+  if (!finishedEvent && !failure) failure = { code: timedOut ? 'timeout' : 'no_answer', quota: meta }
+  return { text, meta, done: finishedEvent, failure }
+}
+
+/**
+ * Invitation work happens on the server. This calls the function with the
+ * signed-in person's own session and returns its JSON body whatever the status,
+ * so the screen can show the real reason a send was refused.
+ */
+export async function callAdminInvite(payload) {
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  const res = await fetch(`${URL}/functions/v1/admin-invite`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: ANON,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload || {}),
+  })
+  let body = {}
+  try {
+    body = await res.json()
+  } catch {
+    body = { error: 'BAD_RESPONSE' }
+  }
+  return { status: res.status, ...body }
 }

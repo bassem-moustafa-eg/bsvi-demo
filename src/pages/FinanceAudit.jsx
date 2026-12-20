@@ -1,3 +1,4 @@
+import { auditLabel } from '../lib/auditLabel'
 import React, { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Badge, Empty, PageIntro, Panel } from '../components/Ui'
@@ -82,14 +83,15 @@ export default function FinanceAudit() {
                   <tr key={event.id || `${event.ts}-${event.action}`}>
                     <td className="text-[11.5px] text-[var(--ink)] max-w-[150px] truncate">{pick(event, 'actor') || event.actorId}</td>
                     <td className="max-w-[280px]">
-                      <span className="block font-mono text-[10.5px] text-[var(--navy)]">{event.action}</span>
+                      <span className="block text-[11px] text-[var(--navy)]">{auditLabel(event.action, lang)}</span>
+                      <span className="block text-[9.5px] text-[var(--muted)]">{String(event.action).split('.')[0]}</span>
                       {event.detail ? <span className="block text-[10.5px] text-[var(--muted)] truncate">{event.detail}</span> : null}
                     </td>
                     <td className="text-[10.5px] text-[var(--muted)] max-w-[160px] truncate">
                       {event.resourceType ? `${event.resourceType} · ${event.resourceId || '—'}` : '—'}
                     </td>
                     <td>
-                      <Badge tone={event.outcome === 'success' ? 'pos' : 'warn'}>{event.outcome || '—'}</Badge>
+                      <Badge tone={event.outcome === 'success' ? 'pos' : 'warn'}>{event.outcome === 'success' ? (lang === 'ar' ? 'تم' : 'Done') : event.outcome === 'denied' ? (lang === 'ar' ? 'مرفوض' : 'Refused') : event.outcome || '—'}</Badge>
                     </td>
                     <td className="text-[10.5px] text-[var(--muted)] whitespace-nowrap">{fmt.dateLabel(event.ts)}</td>
                   </tr>

@@ -2,22 +2,25 @@ import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import Chart from '../components/Chart'
+import MonthSourceNote from '../components/MonthSourceNote'
 import { Badge, Empty, Grid, Kpi, MonthSelect, PageIntro, Panel, Segmented } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useData } from '../data/DataProvider'
 import { branchRollup, govRollup, summarise } from '../data/analytics'
+import { useMonthSource } from '../data/monthSource'
 
 export default function Cost() {
   const { t, fmt, pick } = useLocale()
   const { branches, metrics, months, month, setMonth, loading } = useData()
+  const src = useMonthSource()
   const navigate = useNavigate()
   const [sortKey, setSortKey] = useState('cost')
 
   const model = useMemo(() => {
     if (!month) return null
-    const rows = branchRollup(branches, metrics, month)
+    const rows = src.rowsFor(month)
     return { rows, govs: govRollup(rows), group: summarise(rows) }
-  }, [branches, metrics, month])
+  }, [branches, metrics, month, src])
 
   if (loading || !model) return <Empty title={t('common.loading')} />
   if (!month || !model.rows.length) return <Empty title={t('common.noData')} />
@@ -36,6 +39,8 @@ export default function Cost() {
       <PageIntro title={t('nav.cost')} subtitle={t('page.cost.sub')}>
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
+
+      <MonthSourceNote info={src.infoFor(month)} />
 
       <Grid cols={5}>
         <Kpi label={t('common.totalCost')} value={fmt.moneyCompact(group.cost)} tone="warn" />

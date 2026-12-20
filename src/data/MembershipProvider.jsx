@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { db } from '../lib/db'
 import { email } from '../lib/email'
+import { callAdminInvite, supabase } from '../lib/backend'
 import { useLiveShared } from '../lib/useLive'
 import { useGovernance } from './GovernanceProvider'
 import { effectivePermissions } from './governance'
@@ -43,7 +44,46 @@ export function MembershipProvider({ children }) {
   const [busy, setBusy] = useState(false)
   const [lastError, setLastError] = useState(null)
 
-  const invitations = invitesQ.data || []
+  // Two kinds of row live in this collection: the operator's own pre-send
+  // records (approval flow) and the records the server writes when it really
+  // delivers something. The server's state is the truth, so it wins.
+  const allInviteRows = invitesQ.data || []
+  const serverByToken = useMemo(() => {
+    const map = {}
+    for (const row of allInviteRows) {
+      if (row?.token) map[row.token] = row
+    }
+    return map
+  }, [allInviteRows])
+
+  const invitations = useMemo(() => {
+    const clientRows = allInviteRows.filter((row) => !row.token)
+    const serverRows = allInviteRows.filter((row) => row.token)
+    const clientEmails = new Set(clientRows.map((row) => String(row.email || '').toLowerCase()))
+    const serverByEmail = {}
+    for (const row of serverRows) serverByEmail[String(row.email || '').toLowerCase()] = row
+    const merged = clientRows.map((row) => {
+      const server = serverByEmail[String(row.email || '').toLowerCase()]
+      if (!server) return row
+      return {
+        ...row,
+        roleId: row.roleId || server.roleId || '',
+        status: server.state || row.status,
+        channel: server.channel || row.channel || 'email',
+        openedAt: server.openedAt || '',
+        acceptedAt: server.acceptedAt || '',
+        sentAt: server.sentAt || row.sentAt || '',
+        sends: server.sends || row.sends || 1,
+        serverToken: row.serverToken || server.token || '',
+        serverRecord: server,
+      }
+    })
+    // Server records with no row of our own (created outside this screen) still
+    // belong in the list: they are real invitations.
+    const orphans = serverRows.filter((row) => !clientEmails.has(String(row.email || '').toLowerCase()))
+    return [...merged, ...orphans].sort((a, b) => String(b.createdAt || b.sentAt || '').localeCompare(String(a.createdAt || a.sentAt || '')))
+  }, [allInviteRows])
+
   const policyRow = (policyQ.data || []).find((r) => r.id === 'main') || null
   const policy = useMemo(() => readPolicy(policyRow), [policyRow])
 
@@ -97,7 +137,9 @@ export function MembershipProvider({ children }) {
             const role = (roles || []).find((r) => r.id === rid)
             return role?.permissions || []
           })
-          const inviterPerms = effectivePermissions(me?.roleIds, roles)
+          const inviterPerms = me?.isOwner
+            ? new Set((roles || []).flatMap((r) => r.permissions || []))
+            : effectivePermissions(me?.roleIds, roles)
           const delegation = delegationCheck(inviterPerms, rolePerms)
           if (!delegation.ok) {
             blocked.push({ email: address, reason: 'delegation', detail: delegation.blocked.length })
@@ -126,7 +168,8 @@ export function MembershipProvider({ children }) {
             requiresApproval,
             tokenHash: hash,
             tokenAlgo: algorithm,
-            expiresAt: daysFromNow(expiryDays || policy.defaultExpiryDays),
+            expiryDays: Number(expiryDays) || policy.defaultExpiryDays,
+            expiresAt: daysFromNow(Number(expiryDays) || policy.defaultExpiryDays),
             createdAt: new Date().toISOString(),
             createdBy: me?.id || '',
             createdByNameEn: me?.nameEn || '',
@@ -158,70 +201,103 @@ export function MembershipProvider({ children }) {
   // ── delivery (real mailer, never simulated) ──────────────
 
   const sendInvitation = useCallback(
-    async (inv, token) => {
+    async (inv, opts = {}) => {
       if (!inv) return null
-      if (!token) {
-        const err = new Error('TOKEN_NOT_AVAILABLE')
-        setLastError(err)
-        return { ok: false, reason: 'token-not-available' }
-      }
+      const channel = opts.channel || inv.channel || 'email'
       setBusy(true)
+      setLastError(null)
       try {
-        const roleName = (inv.roleIds || [])
-          .map((rid) => {
-            const r = (roles || []).find((x) => x.id === rid)
-            return r ? r.nameEn : rid
-          })
-          .join(', ')
-        const base = import.meta.env.VITE_APP_URL || window.location.origin
-        const copy = invitationEmail({
-          lang: 'en',
-          orgName: 'Nile Growth Finance (PVM demo)',
-          inviterName: me?.nameEn || 'A PVM administrator',
-          roleName: roleName || 'member',
-          scopeName: inv.scopeType === 'tenant' ? 'the whole tenant' : `${inv.scopeType} ${inv.scopeId}`,
-          expiresAt: inv.expiresAt,
-          token,
-          acceptUrl: `${base}/#/admin/invitations`,
-          note: inv.note,
-          signature: 'PVM — Profit Visibility & Decision Intelligence · by BSVI Technology',
+        const attempt = { at: new Date().toISOString(), by: me?.id || '', channel, result: 'pending' }
+        const data = await callAdminInvite({
+          email: inv.email,
+          roleId: (inv.roleIds || [])[0] || inv.roleId || 'analyst',
+          scopeType: inv.scopeType || 'tenant',
+          scopeId: inv.scopeId || null,
+          name: inv.nameEn || inv.name || inv.email,
+          expiryDays: Number(inv.expiryDays) || Number(inv.days) || policy?.defaultExpiryDays || 7,
+          note: inv.note || '',
+          channel,
+          inviterName: me?.nameAr || me?.nameEn || me?.email || '',
+          roleLabel: (() => {
+            const rid = (inv.roleIds || [])[0] || inv.roleId || 'analyst'
+            const row = (roles || []).find((r) => r.id === rid)
+            return row?.nameAr || row?.nameEn || ''
+          })(),
+          redirectTo: import.meta.env.VITE_APP_URL || `${window.location.origin}${window.location.pathname}`,
         })
-        const attempt = { at: new Date().toISOString(), by: me?.id || '', result: 'pending' }
-        try {
-          await email.send({ to: inv.email, subject: copy.subject, body: copy.body })
-          attempt.result = 'accepted-by-provider'
-        } catch (mailErr) {
+        const sent = data?.state === 'sent'
+        if (sent) attempt.result = 'accepted'
+        else {
           attempt.result = 'failed'
-          attempt.code = mailErr?.code || 'SEND_FAILED'
-          attempt.reason = mailErr?.message || 'The mailer refused the message'
+          attempt.code = data?.error || 'NOT_DELIVERED'
+          attempt.reason = data?.error || data?.warning || 'the server did not deliver the invitation'
         }
-        const attempts = [...(inv.attempts || []), attempt]
-        const nextStatus =
-          attempt.result === 'accepted-by-provider'
-            ? 'sent'
-            : 'failed'
         await db.updateShared(INVITES, inv.id, {
-          status: nextStatus,
-          attempts,
+          status: sent ? 'sent' : 'failed',
+          channel,
+          serverToken: data?.token || inv.serverToken || '',
+          expiresAt: data?.expiresAt || inv.expiresAt,
+          attempts: [...(inv.attempts || []), attempt],
           lastAttemptAt: attempt.at,
           lastErrorCode: attempt.code || '',
           lastErrorReason: attempt.reason || '',
         })
         await logEvent({
-          action: nextStatus === 'sent' ? 'membership.invite_sent' : 'membership.invite_failed',
+          action: sent ? 'membership.invite_sent' : 'membership.invite_failed',
           resourceType: 'invitation',
           resourceId: inv.id,
           target: inv.email,
-          outcome: nextStatus === 'sent' ? 'success' : 'failure',
-          detail: attempt.reason || 'accepted by the mail provider',
+          outcome: sent ? 'success' : 'failure',
+          detail: sent ? `delivered by ${channel}` : attempt.reason,
         })
         invitesQ.refetch?.()
-        return { ok: nextStatus === 'sent', reason: attempt.reason || '', code: attempt.code || '' }
+        return {
+          ok: sent,
+          state: data?.state || 'failed',
+          channel,
+          link: data?.link || '',
+          token: data?.token || '',
+          code: attempt.code || '',
+          reason: attempt.reason || '',
+        }
       } finally {
         setBusy(false)
       }
     },
-    [me, roles, logEvent, invitesQ],
+    [me, logEvent, invitesQ, policy],
+  )
+
+  /** A fresh link for an invitation that is already recorded, inside the mail cap. */
+  const resendInvitation = useCallback(
+    async (inv, channel = 'email') => {
+      // A server-created invitation's document id IS its token, so a row loaded
+      // after a reload can still mint a fresh link; the hash is what is stored.
+      const mintToken = inv?.serverToken || String(inv?.id || '')
+      if (!mintToken) return { ok: false, reason: 'NOT_SENT_YET' }
+      setBusy(true)
+      try {
+        const data = await callAdminInvite({
+          action: 'resend',
+          token: mintToken,
+          channel,
+          redirectTo: import.meta.env.VITE_APP_URL || `${window.location.origin}${window.location.pathname}`,
+        })
+        const ok = Boolean(data?.ok)
+        await logEvent({
+          action: ok ? 'membership.invite_resent' : 'membership.invite_resend_failed',
+          resourceType: 'invitation',
+          resourceId: inv.id,
+          target: inv.email,
+          outcome: ok ? 'success' : 'failure',
+          detail: ok ? `re-sent by ${channel}` : data?.error || 'refused',
+        })
+        invitesQ.refetch?.()
+        return { ok, link: data?.link || '', code: data?.error || '', minutes: data?.minutes || 0, limit: data?.limit || 0 }
+      } finally {
+        setBusy(false)
+      }
+    },
+    [logEvent, invitesQ],
   )
 
   const approveInvitation = useCallback(
@@ -254,27 +330,33 @@ export function MembershipProvider({ children }) {
 
   const revokeInvitation = useCallback(
     async (inv) => {
-      if (!inv) return
+      if (!inv) return { ok: false }
       const now = new Date().toISOString()
-      // Cancelling makes the token unusable at once (acceptance refuses a
-      // revoked invitation) and moves the row out of the active list; the row
-      // itself is preserved as the audit record of the cancellation.
+      let server = null
+      if (inv.serverToken) {
+        server = await callAdminInvite({ action: 'revoke', token: inv.serverToken })
+        if (!server?.revoked) {
+          setLastError(new Error(server?.error || 'REVOKE_FAILED'))
+          return { ok: false, reason: server?.error || 'REVOKE_FAILED' }
+        }
+      }
       await db.updateShared(INVITES, inv.id, {
         status: 'revoked',
         revokedAt: now,
         cancelledAt: now,
         revokedBy: me?.id || '',
-        tokenHash: `${inv.tokenHash}:revoked`,
       })
       await logEvent({
-        action: 'membership.invite_cancelled',
+        action: 'membership.invite_revoked',
         resourceType: 'invitation',
         resourceId: inv.id,
         target: inv.email,
-        detail: 'invitation cancelled by an administrator; token invalidated, history preserved',
+        detail: server?.revoked
+          ? 'invitation revoked and the account banned; any open session can read nothing'
+          : 'invitation withdrawn before it was sent',
       })
       invitesQ.refetch?.()
-      return { ok: true }
+      return { ok: true, banned: Boolean(server?.revoked) }
     },
     [me, logEvent, invitesQ],
   )
@@ -422,6 +504,7 @@ export function MembershipProvider({ children }) {
       lastError,
       createInvitations,
       sendInvitation,
+      resendInvitation,
       approveInvitation,
       revokeInvitation,
       acceptInvitation,
@@ -436,7 +519,7 @@ export function MembershipProvider({ children }) {
     [
       invitesQ.loading, policyQ.loading, invitesQ.error, policyQ.error,
       invitations, policy, policyRow, members, guests, busy, lastError,
-      createInvitations, sendInvitation, approveInvitation, revokeInvitation,
+      createInvitations, sendInvitation, resendInvitation, approveInvitation, revokeInvitation,
       acceptInvitation, setMemberStatus, savePolicy, invitesQ, policyQ, settings,
     ],
   )

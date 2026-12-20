@@ -220,7 +220,6 @@ export default function DecisionIntelligence({ initialTab = 'register' }) {
         tabs={[
           { id: 'register', label: dx('dx.tab.register'), count: summary.total },
           { id: 'rca', label: dx('dx.tab.rca') },
-          { id: 'history', label: dx('dx.tab.history') },
         ]}
       />
 
@@ -238,7 +237,7 @@ export default function DecisionIntelligence({ initialTab = 'register' }) {
             <Panel
               className="lg:col-span-3"
               title={dx('dx.tab.register')}
-              hint={`${fmt.num(filtered.length)} / ${fmt.num(decisions.length)}`}
+              hint={`\u2066${fmt.num(filtered.length)} / ${fmt.num(decisions.length)}\u2069`}
               bodyClass="!p-0"
               action={
                 <div className="flex items-center gap-1.5">

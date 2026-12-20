@@ -58,18 +58,19 @@ export default function BsviSpine() {
               {dim.score == null ? '—' : dim.score}
             </div>
             <div className="text-[9.5px] text-[var(--muted)] num">
-              {dim.measured}/{dim.total} · {t(`bsvi.band.${shownBand(dim)}`)}
+              {t('bsvi.dimMeasured', { m: dim.measured, total: dim.total })} · {t(`bsvi.band.${shownBand(dim)}`)}
             </div>
           </div>
         ))}
-        <div className="spine-cell" data-band={band}>
+        <div className="spine-cell" data-band={composite.provisional ? 'unmeasured' : band}>
           <div className="text-[10px] text-[var(--muted)] truncate">{t('bsvi.spineComposite')}</div>
           <div className="text-[17px] font-semibold text-[var(--navy)] num leading-tight mt-0.5">
             {composite.value == null ? '—' : composite.value}
             <span className="text-[10px] text-[var(--muted)] font-normal">/100</span>
           </div>
           <div className="text-[9.5px] text-[var(--muted)]">
-            {t(`bsvi.band.${band}`)} · {t('bsvi.spineWeight', { pct: composite.weightCovered })}
+            {composite.provisional ? t('bsvi.notConfirmed') : t(`bsvi.band.${band}`)} ·{' '}
+            {t('bsvi.spineCoverage', { n: composite.coverage })}
           </div>
         </div>
       </div>

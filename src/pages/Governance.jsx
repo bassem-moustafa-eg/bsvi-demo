@@ -1,3 +1,4 @@
+import { auditLabel } from '../lib/auditLabel'
 import React, { useMemo, useState } from 'react'
 import {
   AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, FileLock2, KeyRound, ScrollText, ShieldAlert, Users,
@@ -379,7 +380,7 @@ export default function Governance() {
                         <td className="num text-[10.5px] text-[var(--muted)] whitespace-nowrap">{fmt.dateLabel(e.ts)}</td>
                         <td className="text-[11.5px]">{lang === 'ar' ? e.actorAr || e.actorEn : e.actorEn}</td>
                         <td>
-                          <span className="text-[11px] num text-[var(--ink)]">{e.action}</span>
+                          <span className="text-[11px] num text-[var(--ink)]">{auditLabel(e.action, lang)}</span>
                           {e.detail ? <span className="block text-[10px] text-[var(--muted)] max-w-[280px] truncate">{e.detail}</span> : null}
                         </td>
                         <td className="text-[11px] text-[var(--muted)] max-w-[160px] truncate">{e.target || e.resourceId || '—'}</td>

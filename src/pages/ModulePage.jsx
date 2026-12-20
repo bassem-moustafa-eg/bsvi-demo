@@ -1,9 +1,9 @@
 import React from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Clock3, Lock } from 'lucide-react'
 import { Badge, Card, PageIntro, Panel } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
-import { LIVE_MODULES, findNavItem } from '../data/nav'
+import { findNavItem } from '../data/nav'
 
 export default function ModulePage() {
   const { t } = useLocale()
@@ -11,18 +11,9 @@ export default function ModulePage() {
   const item = findNavItem(location.pathname)
 
   if (!item) {
-    return (
-      <div className="rise">
-        <PageIntro title={t('common.noData')} subtitle={t('app.tagline')}>
-          <Link to="/" className="btn btn-primary">
-            {t('soon.back')}
-          </Link>
-        </PageIntro>
-        <Card className="p-5">
-          <p className="text-[12px] text-[var(--muted)]">{location.pathname}</p>
-        </Card>
-      </div>
-    )
+    // An address this build does not have is not an empty screen: send the reader
+    // to the dashboard rather than showing a "no data" page for a page that is not there.
+    return <Navigate to="/" replace />
   }
 
   const id = item.id
@@ -59,23 +50,6 @@ export default function ModulePage() {
           </div>
         </Card>
 
-        <Panel title={t('soon.today')} hint={t('common.aboutBody').slice(0, 90) + '…'}>
-          <ul className="space-y-1">
-            {LIVE_MODULES.map((mod) => (
-              <li key={mod.id}>
-                <Link
-                  to={mod.path}
-                  className="flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-[var(--surface-2)] group"
-                >
-                  <span className="text-[11.5px] font-medium text-[var(--ink)] group-hover:text-[var(--navy)]">
-                    {t(`nav.${mod.id}`)}
-                  </span>
-                  <ArrowRight size={12} className="text-[var(--muted)] rtl-flip" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Panel>
       </div>
     </div>
   )

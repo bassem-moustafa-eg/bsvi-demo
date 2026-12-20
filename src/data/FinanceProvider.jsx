@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { db } from '../lib/db'
+import { supabase, backendRecords } from '../lib/backend'
+import { hydrate } from '../lib/store'
 import { storage } from '../lib/storage'
 import { useLiveShared } from '../lib/useLive'
 import { useGovernance } from './GovernanceProvider'
@@ -169,6 +171,24 @@ export function FinanceProvider({ children }) {
       if (!inScope(draft.branchId)) return refuse('scope')
       setBusy(true)
       try {
+        // The state machine lives in Postgres: separation of duties, the
+        // reason requirement and the freeze on approved rows are enforced
+        // there, so the screen calls the function rather than writing a status.
+        const RPC = { submit: 'submit', accept: 'review', return: 'return', approve: 'approve', reject: 'reject' }
+        if (RPC[actionId]) {
+          const { error: rpcErr } = await supabase.rpc('finance_transition', {
+            p_id: entry.__rid || `financial_entries:${entry.id}`,
+            p_action: RPC[actionId],
+            p_reason: String(note || '') || null,
+          })
+          if (rpcErr) {
+            setBusy(false)
+            return { ok: false, reason: rpcErr.message }
+          }
+          hydrate(await backendRecords())
+          setBusy(false)
+          return { ok: true }
+        }
         const now = new Date().toISOString()
         if (draft.id) {
           const existing = entries.find((e) => e.id === draft.id)
@@ -291,6 +311,48 @@ export function FinanceProvider({ children }) {
 
       setBusy(true)
       try {
+        // Approval is the point where money moves, so it happens in Postgres:
+        // the database runs the checks, refuses on any failure, signs the
+        // attestation and stores it. Nothing here can approve around that.
+        let attestation = null
+        if (actionId === 'approve') {
+          const { data: rpcData, error: rpcErr } = await supabase.rpc('finance_transition', {
+            p_id: entry.__rid || `financial_entries:${entry.id}`,
+            p_action: 'approve',
+            p_reason: String(note || '') || null,
+          })
+          if (rpcErr) {
+            const message = String(rpcErr.message || '')
+            setBusy(false)
+            if (message.startsWith('ATTESTATION_FAILED')) {
+              return {
+                ok: false,
+                error: { code: 'attestationFailed', vars: { checks: message.split(':').slice(1).join(':') } },
+              }
+            }
+            if (message.startsWith('ATTESTATION_ENGINE_ERROR')) {
+              return { ok: false, error: { code: 'attestationEngine' } }
+            }
+            return { ok: false, error: { code: 'write', message } }
+          }
+          attestation = {
+            id: rpcData?.attestationId,
+            signature: rpcData?.signature,
+            checks: rpcData?.checks || [],
+          }
+          // The database has already written the decision, its history and the
+          // attestation. Writing a second copy from here would duplicate the
+          // history and could overwrite the status the checks decided.
+          hydrate(await backendRecords())
+          setBusy(false)
+          return {
+            ok: true,
+            attestation,
+            partial: Boolean(rpcData?.partial),
+            approvalsRecorded: rpcData?.approvalsRecorded,
+            approvalsRequired: rpcData?.approvalsRequired,
+          }
+        }
         const now = new Date().toISOString()
         const actor = { by: me.id, byNameEn: me.nameEn || '', byNameAr: me.nameAr || '', at: now, note: note || '' }
         const history = [
@@ -327,6 +389,7 @@ export function FinanceProvider({ children }) {
         }
         if (actionId === 'return' || actionId === 'reject') patch.decisionNote = note || ''
         if (actionId === 'post') patch.postedAt = now
+        if (attestation) patch.attestation = attestation
 
         await db.updateShared(COLLECTIONS.entries, entry.id, patch)
 
@@ -361,8 +424,17 @@ export function FinanceProvider({ children }) {
         }
 
         await audit(`finance.${actionId}`, 'financial_entry', entry.id, `${entry.ref}: ${entry.status} → ${patch.status}${note ? ` · ${note}` : ''}`)
+        if (attestation) {
+          // Re-read the server's own rows so the signed attestation the database
+          // stored is what the screen shows, not a copy made here.
+          try {
+            hydrate(await backendRecords())
+          } catch {
+            /* the local copy stays until the next sign-in */
+          }
+        }
         entriesQ.refetch?.()
-        return { ok: true, status: patch.status }
+        return { ok: true, status: patch.status, attestation }
       } catch (err) {
         return { ok: false, error: { code: 'write', message: err.message } }
       } finally {

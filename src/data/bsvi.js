@@ -93,7 +93,7 @@ const ratio = (value, target) => (target > 0 ? clamp((value / target) * 100) : n
  * evidence source and a status, so a dimension can be judged on what is
  * actually measured rather than on a single headline number.
  */
-export function bsviIndicators({ month, branchRows, metrics, plans, reviews, audit, metricDefs, months, currencyLabel }) {
+export function bsviIndicators({ month, branchRows, metrics, plans, reviews, audit, metricDefs, months, currencyLabel, sourceCounts }) {
   const out = []
   const add = (ind) => out.push(ind)
 
@@ -341,7 +341,34 @@ export function bsviIndicators({ month, branchRows, metrics, plans, reviews, aud
     noTarget: true,
   })
 
-  return out
+  // Every figure says where it came from. The financial, operational and
+  // completeness figures rest on the month's data rows, so they carry that
+  // month's provenance: approved entries, imported history, or a mix. The
+  // strategic and behavioural figures rest on the app's own records.
+  const metricProvenance = provenanceOf(sourceCounts)
+  return out.map((i) =>
+    METRIC_BACKED.has(i.id) ? { ...i, provenance: metricProvenance } : { ...i, provenance: 'app' },
+  )
+}
+
+const METRIC_BACKED = new Set([
+  'margin',
+  'revenue-growth',
+  'cost-ratio',
+  'profitable-locations',
+  'collection',
+  'par',
+  'scale',
+  'completeness',
+])
+
+function provenanceOf(counts) {
+  const entries = Number(counts?.entries) || 0
+  const imported = Number(counts?.imported) || 0
+  if (!entries && !imported) return 'none'
+  if (!imported) return 'entries'
+  if (!entries) return 'imported'
+  return 'mixed'
 }
 
 /** Per-dimension summary: provisional score over measured indicators only. */
@@ -351,6 +378,16 @@ export function dimensionSummary(indicators) {
     const scored = rows.filter((i) => i.score != null)
     const score = scored.length ? Math.round(scored.reduce((s, i) => s + i.score, 0) / scored.length) : null
     const gaps = rows.filter((i) => i.score == null || i.score < 55)
+    // How much of this dimension's score rests on approved entries rather
+    // than on imported history. Read by the composite, printed beside it.
+    const entriesBacked = scored.filter((i) => i.provenance === 'entries').length
+    const appBacked = scored.filter((i) => i.provenance === 'app').length
+    // A figure backed by approved entries counts in full; the app's own
+    // records count in full; a figure that mixes entries with imported
+    // history counts half; a figure built only on imported history counts
+    // nothing, because it does not measure this month's approved activity.
+    const coverWeight = (prov) => (prov === 'entries' || prov === 'app' ? 1 : prov === 'mixed' ? 0.5 : 0)
+    const covered = scored.reduce((n, i) => n + coverWeight(i.provenance), 0)
     return {
       ...dim,
       indicators: rows,
@@ -358,21 +395,65 @@ export function dimensionSummary(indicators) {
       measured: scored.length,
       total: rows.length,
       coverage: rows.length ? Math.round((scored.length / rows.length) * 100) : 0,
+      entriesBacked,
+      appBacked,
+      entriesShare: scored.length ? covered / scored.length : 0,
       gaps,
     }
   })
 }
 
-/** Provisional BSVI composite with the documented weights. */
+/**
+ * Coverage needed before the composite may be read as a confident score.
+ * Below it the figure is reported with a stated penalty and without a band,
+ * because a score built mostly on imported history is not a measurement of
+ * how the business is run now.
+ */
+export const MIN_CONFIDENT_COVERAGE = 60
+
+/**
+ * Provisional BSVI composite with the documented weights.
+ *
+ * Every applied dimension contributes its weight and its own coverage: the
+ * share of its score that rests on approved entries. The composite reports
+ * that weighted coverage beside the score. When coverage is below the
+ * threshold the score is reduced by a stated penalty, so a figure built on
+ * imported history can never read as a confident result.
+ */
 export function compositeIndex(summary, weights = DEFAULT_WEIGHTS) {
   const parts = summary.filter((d) => d.score != null)
   const totalWeight = parts.reduce((s, d) => s + (Number(weights[d.id]) || 0), 0)
-  if (!parts.length || !totalWeight) return { value: null, parts: [], weightCovered: 0 }
-  const value = parts.reduce((s, d) => s + d.score * ((Number(weights[d.id]) || 0) / totalWeight), 0)
+  if (!parts.length || !totalWeight) {
+    return {
+      value: null,
+      raw: null,
+      parts: [],
+      weightCovered: 0,
+      coverage: 0,
+      provisional: true,
+      penalty: 0,
+      minCoverage: MIN_CONFIDENT_COVERAGE,
+    }
+  }
+  const raw = parts.reduce((s, d) => s + d.score * ((Number(weights[d.id]) || 0) / totalWeight), 0)
+  const coveredWeight = parts.reduce(
+    (s, d) => s + (Number(weights[d.id]) || 0) * (Number(d.entriesShare) || 0),
+    0,
+  )
+  const coverage = Math.round((coveredWeight / totalWeight) * 100)
+  const provisional = coverage < MIN_CONFIDENT_COVERAGE
+  // The stated penalty: the share of the score that cannot stand on approved
+  // entries is discounted by 40%. At full coverage the penalty is zero.
+  const penalty = provisional ? Math.round(raw * 0.4 * (1 - coverage / 100)) : 0
   return {
-    value: Math.round(value),
+    value: Math.round(raw) - penalty,
+    raw: Math.round(raw),
     parts: parts.map((d) => ({ id: d.id, score: d.score, weight: Number(weights[d.id]) || 0 })),
     weightCovered: totalWeight,
+    coverage,
+    provisional,
+    penalty,
+    minCoverage: MIN_CONFIDENT_COVERAGE,
   }
 }
 

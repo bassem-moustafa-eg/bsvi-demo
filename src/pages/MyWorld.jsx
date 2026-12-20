@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { useMonthSource } from '../data/monthSource'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -10,6 +11,7 @@ import {
   LineChart as LineChartIcon,
 } from 'lucide-react'
 import Chart from '../components/Chart'
+import MonthSourceNote from '../components/MonthSourceNote'
 import BsviSpine from '../components/BsviSpine'
 import { Badge, Bar, Card, Empty, Grid, Kpi, MonthSelect, PageIntro, Panel } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
@@ -18,6 +20,7 @@ import { useGovernance } from '../data/GovernanceProvider'
 import { useMembership } from '../data/MembershipProvider'
 import { useFinance } from '../data/FinanceProvider'
 import { alertThresholds } from '../data/platform'
+import { useSector } from '../data/SectorProvider'
 import {
   alertCopy,
   branchRollup,
@@ -33,8 +36,13 @@ const sevTone = { critical: 'neg', warning: 'warn', info: 'info' }
 const inviteAwaiting = (inv) => Boolean(inv) && inv.status === 'awaiting-approval'
 
 export default function MyWorld() {
-  const { t, fmt, pick } = useLocale()
+  const { t, fmt, pick, lang } = useLocale()
+  // The company and the sector it was created under, read from Postgres.
+  const { tenant, sector, metrics: sectorMetrics, primary } = useSector()
+  const tenantName = tenant ? (lang === 'ar' ? tenant.name_ar || tenant.name : tenant.name) : ''
+
   const { branches, metrics, plans, months, month, setMonth } = useData()
+  const src = useMonthSource()
   const { settings, visibleBranchIds, me } = useGovernance()
   const { invitations } = useMembership()
   const { can, visibleEntries } = useFinance()
@@ -44,16 +52,16 @@ export default function MyWorld() {
   const model = useMemo(() => {
     if (!month) return null
     const scoped = (list) => list.filter((r) => allowed.has(r.id))
-    const rows = scoped(branchRollup(branches, metrics, month))
+    const rows = scoped(src.rowsFor(month))
     const prevKey = prevMonth(month)
-    const prevRows = months.includes(prevKey) ? scoped(branchRollup(branches, metrics, prevKey)) : []
+    const prevRows = months.includes(prevKey) ? scoped(src.rowsFor(prevKey)) : []
     const group = summarise(rows)
     const prevGroup = summarise(prevRows)
     const alerts = deriveAlerts(rows, metrics, month, alertThresholds(settings))
     const govs = govRollup(rows)
     const trend = trendByMonth(metrics.filter((m) => allowed.has(m.branchId)), month)
     return { rows, group, prevGroup, alerts, govs, trend }
-  }, [branches, metrics, month, months, settings, allowed])
+  }, [branches, metrics, month, months, settings, allowed, src])
 
   if (!month || !model) {
     return <Empty title={t('common.loading')} />
@@ -76,7 +84,7 @@ export default function MyWorld() {
         key: 'top.item.critical',
         vars: { n: critical.length },
         why: 'top.why.critical',
-        source: 'early-warning',
+        source: 'top.src.warnings',
         link: '/early-warning',
       })
     }
@@ -89,7 +97,7 @@ export default function MyWorld() {
         key: 'top.item.loss',
         vars: { n: losses.length, total: rows.length },
         why: 'top.why.loss',
-        source: 'branch_metrics · net profit',
+        source: 'top.src.netProfit',
         link: '/profit',
       })
     }
@@ -102,7 +110,7 @@ export default function MyWorld() {
         key: 'top.item.overdue',
         vars: { n: overdue.length },
         why: 'top.why.overdue',
-        source: 'action_plans · dueDate vs progress',
+        source: 'top.src.plans',
         link: '/action-plans',
       })
     }
@@ -115,7 +123,7 @@ export default function MyWorld() {
         key: 'top.item.move',
         vars: { pct: fmt.num1(Math.abs(move.pct)), dir: move.abs < 0 ? 'down' : 'up' },
         why: 'top.why.move',
-        source: 'branch_metrics · two periods',
+        source: 'top.src.twoPeriods',
         link: '/executive',
       })
     }
@@ -128,7 +136,7 @@ export default function MyWorld() {
         key: 'top.item.data',
         vars: { n: missing.length, total: rows.length },
         why: 'top.why.data',
-        source: 'branch_metrics · coverage',
+        source: 'top.src.coverage',
         link: '/performance',
       })
     }
@@ -146,7 +154,7 @@ export default function MyWorld() {
         key: 'top.item.finReview',
         vars: { n: awaitingReview.length },
         why: 'top.why.finReview',
-        source: 'financial_entries · submitted',
+        source: 'top.src.submitted',
         link: '/finance/review',
       })
     }
@@ -161,7 +169,7 @@ export default function MyWorld() {
         key: 'top.item.finApprove',
         vars: { n: awaitingApproval.length },
         why: 'top.why.finApprove',
-        source: 'financial_entries · pending approval',
+        source: 'top.src.pending',
         link: '/finance/approvals',
       })
     }
@@ -174,7 +182,7 @@ export default function MyWorld() {
         key: 'top.item.finReturned',
         vars: { n: returned.length },
         why: 'top.why.finReturned',
-        source: 'financial_entries · returned',
+        source: 'top.src.returned',
         link: '/finance/submissions',
       })
     }
@@ -187,12 +195,24 @@ export default function MyWorld() {
         key: 'top.item.approval',
         vars: { n: awaiting.length },
         why: 'top.why.approval',
-        source: 'membership_invitations',
+        source: 'top.src.invitations',
         link: '/admin/invitations',
       })
     }
     return items.sort((a, b) => b.weight - a.weight).slice(0, 5)
   })()
+
+  // A sector's own metric, read straight out of the reported rows.
+  const sectorValue = (m) => {
+    if (!m) return null
+    const sum = group.metricSums?.[m.id]
+    if (sum == null) return null
+    const unit = String(m.unit || '')
+    if (unit.includes('%')) return fmt.pct(group.metricAvg?.[m.id] || 0, 1)
+    if (unit === 'count') return fmt.num(sum)
+    return fmt.moneyCompact(sum)
+  }
+  const primaryValue = sectorValue(primary)
 
   const kpis = [
     {
@@ -216,13 +236,21 @@ export default function MyWorld() {
       tone: group.margin >= 15 ? 'pos' : group.margin >= 8 ? 'warn' : 'neg',
       icon: Receipt,
     },
-    {
-      label: t('common.portfolio'),
-      value: fmt.moneyCompact(group.portfolio),
-      delta: prevGroup.portfolio ? delta(group.portfolio, prevGroup.portfolio) : null,
-      tone: 'neutral',
-      icon: Wallet,
-    },
+    primary
+      ? {
+          label: pick(primary, 'name'),
+          value: primaryValue || t('sec.noValue'),
+          delta: null,
+          tone: 'neutral',
+          icon: Wallet,
+        }
+      : {
+          label: t('common.portfolio'),
+          value: fmt.moneyCompact(group.portfolio),
+          delta: prevGroup.portfolio ? delta(group.portfolio, prevGroup.portfolio) : null,
+          tone: 'neutral',
+          icon: Wallet,
+        },
   ]
 
   return (
@@ -231,6 +259,8 @@ export default function MyWorld() {
         <MonthSelect months={months} value={month} onChange={setMonth} />
       </PageIntro>
 
+      <MonthSourceNote info={src.infoFor(month)} />
+
       <div className="mb-3">
         <BsviSpine />
       </div>
@@ -238,7 +268,13 @@ export default function MyWorld() {
       <div className="flex items-start gap-2 rounded-md border border-[var(--line)] bg-[var(--teal-soft)] px-3 py-2 mb-4">
         <Info size={13} className="text-[#0d7d72] mt-0.5 shrink-0" />
         <p className="text-[11px] text-[#0d6b62] leading-snug">
-          <span className="font-semibold">{t('org.name')}</span> · {t('org.fictional')} · {t('org.dataSource')}
+          <span className="font-semibold">{tenantName || t('org.name')}</span> · {t('org.fictional')} · {t('org.dataSource')}
+          <span className="block mt-0.5">{t('org.splitNote')}</span>
+          {sector ? (
+            <span className="block mt-0.5">
+              {t('sec.using', { sector: lang === 'ar' ? sector.name_ar || sector.name_en : sector.name_en, n: sectorMetrics.length })}
+            </span>
+          ) : null}
         </p>
       </div>
 
@@ -272,7 +308,7 @@ export default function MyWorld() {
                 </div>
                 <p className="text-[11.5px] text-[var(--muted)] mt-0.5 leading-snug">{t(item.why)}</p>
                 <p className="text-[10px] text-[var(--muted)] mt-1">
-                  {t('top.evidence')} <span className="text-[var(--ink-soft)]" dir="ltr">{item.source}</span>
+                  {t('top.evidence')} <span className="text-[var(--ink-soft)]">{t(item.source)}</span>
                 </p>
               </div>
               <Link to={item.link} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--navy)] hover:text-[#0d7d72] mt-0.5">
@@ -411,32 +447,6 @@ export default function MyWorld() {
         </Panel>
       </div>
 
-      <Card className="mt-3 p-4">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <h2 className="text-[14px] font-semibold text-[var(--navy)]">{t('myWorld.quick')}</h2>
-          <span className="text-[10.5px] text-[var(--muted)] num">
-            {fmt.num(rows.length)} {t('common.branchCount')}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
-          {LIVE_MODULES.filter((m) => m.id !== 'myWorld').map((mod) => {
-            const Icon = mod.icon
-            return (
-              <Link
-                key={mod.id}
-                to={mod.path}
-                className="group rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 hover:border-[var(--teal)] hover:bg-[var(--teal-soft)] transition-colors"
-              >
-                <Icon size={15} className="text-[var(--navy)] mb-2" />
-                <div className="text-[11.5px] font-medium text-[var(--navy)] leading-tight">{t(`nav.${mod.id}`)}</div>
-                <div className="text-[10px] text-[var(--muted)] mt-1 line-clamp-2 leading-snug">
-                  {t(`page.${mod.id}.sub`)}
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      </Card>
 
       <div className="flex items-center gap-2 mt-3 text-[10.5px] text-[var(--muted)]">
         <Siren size={11} />

@@ -134,7 +134,9 @@ export default function PermissionMatrix() {
                                 {t(`act.${a}`)}
                                 {sensitive ? <span className="w-1.5 h-1.5 rounded-full bg-[var(--warn)]" title={t('rol.sensitiveTip')} /> : null}
                               </span>
-                              <span className="text-[9.5px] text-[var(--muted)] num">{key}</span>
+                              <span className="text-[9.5px] text-[var(--muted)] num" title={t('mx.codeHint', { code: key })}>
+                                {key.split('.').slice(1).join(' ')}
+                              </span>
                             </td>
                             {compare.map((r) => {
                               const granted = (r.permissions || []).includes(key)
