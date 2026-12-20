@@ -231,3 +231,26 @@ weakest margin?" — and the answer it returned:
 Attribution, period and scope are present on the answer itself. The remaining
 Phase 6 items (forecasting, root-cause analysis, documented recommendations,
 refusing to write or approve without permission) are not yet verified.
+
+## Correction — Lina's source is not lost (20 Dec 2026)
+
+The `lina-qaema` repository has two branches. `main` holds an older single-file
+bundle (417 KB inline). **`gh-pages` is the working source**, 125 commits, last
+commit `71831c0` on 16 Dec 2026 ("sw: revalidate with the server instead of the
+browser cache"), and it matches the live site byte for byte:
+
+| File | Repository (`gh-pages`) vs https://lina-qaema.surge.sh/ |
+| --- | --- |
+| `index.html` | identical |
+| `lina.js` (321,598 bytes, v124 marker) | identical |
+| `lina.css` | identical |
+| `sw.js` (cache `lina-shell-v125`) | identical |
+| `manifest.webmanifest` | identical |
+
+The GitHub Pages copy at `bassem-moustafa-eg.github.io/lina-qaema/lina.js` is also
+identical to both. So Lina is normal work from here: diffs on `gh-pages`, one
+concern at a time, no bulk edits. The `lina-site` repository created earlier is
+kept as a read-only snapshot of the deployed files and is superseded by this.
+
+The corporate site is a separate question and is being answered by the agent that
+built it, which is sending its authored source and build recipe.
