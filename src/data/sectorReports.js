@@ -287,8 +287,12 @@ export function buildSectorReport({ sectorId, sector, reportId, rows, branches, 
    */
   const SHARED_FIELDS = new Set(['revenue', 'profit', 'margin', 'directCost', 'opex'])
   const ownFields = def.fields.filter((f) => !SHARED_FIELDS.has(f))
+  const carries = (r, f) => r[f] !== undefined && r[f] !== null && Number.isFinite(Number(r[f]))
+  // Two of the sheet's own figures, not one: a single shared percentage (net
+  // margin, say) would put a factory on a shipping report.
+  const needed = Math.min(2, ownFields.length)
   const onThisSheet = ownFields.length
-    ? out.filter((r) => ownFields.some((f) => r[f] !== undefined && r[f] !== null && Number.isFinite(Number(r[f]))))
+    ? out.filter((r) => ownFields.filter((f) => carries(r, f)).length >= needed)
     : out
 
   const isStored = (v) =>
