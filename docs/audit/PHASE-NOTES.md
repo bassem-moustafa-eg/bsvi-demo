@@ -298,3 +298,24 @@ and two devices editing the same list.
 
 **Not done, deliberately:** no bulk edit of `lina.js`, and no test item added to
 the account's real wedding list.
+
+### Lina — first change on the recovered source (20 Dec 2026)
+
+**Offline bar.** The app keeps the list on the phone first, but nothing told the
+person when the device was offline, so a failed sync looked like lost work. Added
+`offline-bar.js` (self-contained, RTL, `role="status"`, `aria-live="polite"`, reads
+and writes no storage), one script tag in `index.html` before `lina.js`, and the
+file added to the service-worker shell with the cache name moved `v125 → v126` so
+installed copies pick it up.
+
+Verified at 390×844 against a local server: online → bar `display:none`; network
+cut → bar `display:block` with «مش متصل بالنت — تعديلاتك محفوظة على الجهاز،
+وهتتزامن لوحدها لما النت يرجع.», body text growing from 151 to 227 characters;
+network restored → hidden again; no console errors.
+
+Committed on `gh-pages` as `b3643b0` (the branch that matches the live site byte
+for byte) and pushed; the byte-identical pre-change `index.html` and `sw.js` are
+kept outside the tree in `/downloads/lina-baseline`. Publishing to
+`lina-qaema.surge.sh` itself needs a surge deploy from the account in the vault,
+which cannot be driven from a shell without its password; the GitHub Pages copy of
+the same branch is the preview until then.
