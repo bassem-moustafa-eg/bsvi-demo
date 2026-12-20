@@ -346,3 +346,17 @@ the coverage chip and the first-hydrate skeleton had shipped:
 
 That is the "test all routes" item the roadmap asks for at the end of the
 stability phase, run against production rather than a local build.
+
+**Second Lina change — a failed profile write is no longer dropped** (`4f4c0d0`).
+The profile is written to the account as well as the phone, but the request was
+fire-and-forget with an empty `catch`: if it failed while offline it was never sent
+again, so the change stayed on one device and a later hydrate could overwrite it.
+`pushProfile()` now keeps the last payload, clears it only on a successful write,
+and an `online` listener sends it again. Happy path unchanged (same request, same
+body, same 1.2 s debounce).
+
+Verified: `node --check` clean; the app boots from a local server at 390×844 with
+the entry screen rendering, the offline bar present and switching on when the
+network is cut, and no console errors. **Not verified:** the retry itself needs a
+signed-in session that loses the network mid-write; that belongs to the Phase 4
+offline/conflict test with two sessions, which is still open.
