@@ -604,3 +604,11 @@ is 15,000 more than the household can actually commit. Screenshots:
 `lina-budget-ar-390.png`, `lina-budget-en-390.png`. Committed as `30a80ec` on
 `gh-pages`; the pre-change file is in `/downloads/lina-baseline/`. The
 `surge` production copy is untouched — publishing it is still his step.
+
+### Full guest sweep on the current build (`index-eQKTLHMN.js`)
+
+All 75 navigation routes walked as the demo guest at 390×844 against the deployed
+build, after the report-centre changes: **75 of 75 rendered content**, none under
+120 characters of body text, **no console errors and no exceptions** on any route,
+and the guest entry itself worked from the login screen. This replaces the earlier
+sweep, which ran on a build from before the report centre work.
