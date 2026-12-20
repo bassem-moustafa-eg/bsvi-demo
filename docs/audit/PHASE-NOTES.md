@@ -421,8 +421,8 @@ name, and a column is never lost to spelling.
 cash movement (date, direction, amount, method, reference) and a recurring
 commitment (line, amount, due date, frequency, status).
 
-Verified on the deployed build (`index-D9Rb7gkW.js`) at 390×844, owner session,
-one full page load per sector:
+Verified on the deployed build (`index-eQKTLHMN.js`, the current one) at 390×844,
+owner session, one full page load per sector:
 
 | Sector chosen | Sector reports offered |
 | --- | --- |
@@ -431,8 +431,10 @@ one full page load per sector:
 | Hotels | none — same note |
 
 The note reads «تقارير صيدليات تحتاج أرقامًا لا يبلّغ عنها أي فرع بعد، فلم تُعرض.
-التقارير أعلاه مبنية على الأرقام المخزَّنة فعلًا.» and its English twin is served
-in the English interface. The base reports (executive summary, financial position,
+التقارير أعلاه مبنية على الأرقام المخزَّنة فعلًا.» The English interface serves:
+"The Hotels report set needs figures no branch reports yet, so it is not offered.
+The reports above are built from the figures that are actually stored." (Checked in
+both languages on the deployed build.) The base reports (executive summary, financial position,
 revenue, expenses, budget versus actual, location contribution, approval ageing,
 operational records, data quality, tasks, access and governance, audit history)
 stay in every sector, because they read fields every tenant reports.
@@ -504,7 +506,7 @@ checked as files and links, not rendered. Rendering belongs to the publish step.
 
 ### A sector report in Arabic, on the deployed build
 
-Opened the report centre on `index-D9Rb7gkW.js` with the interface in Arabic
+Opened the report centre on `index-eQKTLHMN.js` with the interface in Arabic
 (`dir="rtl"`) and the lending sector chosen, then selected «أداء الفروع» from the
 report list. Column heads as rendered:
 
@@ -553,7 +555,7 @@ Written so the final report can be assembled from it without re-reading the code
 | Sample data per sector in the demo | The demo tenant reports lending figures; the other eight sector lenses correctly offer no sector report and say why | **Owner**: a seeding decision, not a code fix |
 | Content only he can author (team, clients, testimonials, case studies) | The audit forbids inventing any of it | **Owner** |
 
-### Route check after the report-centre build (`index-D9Rb7gkW.js`)
+### Route check after the report-centre build (`index-D9Rb7gkW.js`, the same code as the current build apart from one English sentence)
 
 Seventeen routes opened in one session, interface in Arabic, signed in as the
 owner: `/`, `/sector`, `/sector/playbook`, `/glossary`, `/executive`,
