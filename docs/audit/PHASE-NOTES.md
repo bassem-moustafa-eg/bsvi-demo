@@ -514,3 +514,41 @@ Ten branch rows under them. No field id reached the screen, and the two columns
 that only appear because of the alias pairs (`المصروف` from `disbursed`,
 `نسبة التحصيل` from `collectionRate`) are both there — before that change the
 sheet printed three columns where it now prints five.
+
+## Where the roadmap stands, and what each remaining item needs
+
+Written so the final report can be assembled from it without re-reading the code.
+
+### Done, with the evidence in this file
+
+- **Phase 0** — README and architecture corrected, RLS tested positive and negative,
+  secrets scan, invitation mail in Arabic through Brevo (proof: the subject and body
+  that landed), the invite expiry field bound to its value, source committed.
+- **Phase 1** — role-based navigation for nine roles, the AR/EN dictionary, the data
+  coverage chip, loading skeleton and boot watchdog.
+- **Phase 2** — aggregation basis stated per metric, collection rate as a ratio of
+  sums, 64 registry rows given target basis and missing-data behaviour, two gap
+  metrics added, and three independent reconciliations of the December figures.
+- **Phase 3** — audit trail, separation of duties enforced in the database, the
+  finance transition refusals, the reconciliation table, PAR30 checked live.
+- **Phase 5 (the part that is code)** — all ten sector packs exist and pass the new
+  acceptance check; sector reports now offer only what the stored figures can fill;
+  every report column carries an Arabic and an English label; single-branch gained
+  its cash and commitment entry types.
+- **Phase 6** — the analyst's answers traced to definitions, sources and periods.
+- **Phase 7 (the part that is code)** — corporate site: language switcher fixed,
+  metadata and structured data in place, a 461-check smoke test at zero failures,
+  release and rollback notes, and an analytics plan with no tracker installed.
+- **Lina** — two single-concern changes on the recovered source (offline bar, profile
+  write retry), each verified at 390×844 with a rollback copy outside the tree.
+
+### Not done, and what each needs
+
+| Item | Why it is not done | Who can do it |
+| --- | --- | --- |
+| Lina two-session offline/conflict test | The environment cannot hold a signed-in session that loses the network while a code is fetched; recorded rather than faked | Nothing needed from the owner — it needs a test account whose session can be seeded |
+| Publishing Lina and the corporate site | Both publish through `surge`, a CLI login only he has | **Owner**: `npx surge . lina-qaema.surge.sh` and `npx surge ./site bsvi-technology.surge.sh` |
+| Sector alert thresholds | A threshold is a judgement about a business, not a code decision; inventing amber and red limits would put numbers on screen that no one stands behind | **Owner / sector expert** |
+| Dictionary review per sector | The words are written, but a sector expert has to say they are the words that sector uses | **Owner / sector expert** |
+| Sample data per sector in the demo | The demo tenant reports lending figures; the other eight sector lenses correctly offer no sector report and say why | **Owner**: a seeding decision, not a code fix |
+| Content only he can author (team, clients, testimonials, case studies) | The audit forbids inventing any of it | **Owner** |
