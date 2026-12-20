@@ -183,8 +183,12 @@ export default function Reports() {
         // shared revenue/profit/margin trio: otherwise every sector's report is
         // the same three columns with a different heading on top.
         const filled = (built.cols || []).filter((c) => c.id !== 'branch' && c.id !== 'n')
-        const SHARED = new Set(['revenue', 'profit', 'margin'])
-        return filled.length >= 2 && filled.some((c) => !SHARED.has(c.id))
+        const SHARED = new Set(['revenue', 'profit', 'margin', 'directCost', 'opex'])
+        // A sheet with figures of its own must show at least two of them, one of
+        // which the sector alone brings. The multi-branch and single-branch packs
+        // are built on the company's own revenue, cost and result, so for those a
+        // full set of shared columns is the report.
+        return filled.length >= 2 && (filled.some((c) => !SHARED.has(c.id)) || filled.length >= 3)
       })),
     [sectorMenu, reportSectorKey, reportSectorSpec, scopedRows, branches, pick],
   )
