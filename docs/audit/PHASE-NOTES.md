@@ -126,3 +126,28 @@ postings they need are not reported — so both are marked `shownAsGap` with a
 "N of M branches reporting" for the selected month, with the missing branches
 named on click and a line saying they are not estimated or filled in. Verified
 live on the December 2025 demo month: "10 of 18 branches reporting".
+
+## Phase 3 — governance and reporting (evidence gathered)
+
+**Audit trail exists and is populated.** `audit_events` holds 371 rows covering
+`db.insert` / `db.update` / `db.delete`, `membership.invite`, `_created`, `_sent`,
+`_accepted`, `_revoked`, `guest_link.created` / `.revoked`, `access.role_review`,
+`finance.submit` / `.review` / `.approve`, `export.generated` / `export.denied`,
+`ai.copilot_answered`, `membership.policy_updated`.
+
+**Separation of duties is enforced in the database, not the screen.** The finance
+transition function refuses, by name: `NO_SESSION`, `NOT_MEMBER`,
+`WRONG_TENANT`, `READ_ONLY_MEMBER`, `WRONG_STATE`, `REASON_REQUIRED` (return and
+reject), `SELF_REVIEW_FORBIDDEN`, `SELF_APPROVAL_FORBIDDEN`,
+`REVIEWER_CANNOT_APPROVE`. Two triggers back it: `APPROVED_ENTRY_AMOUNT_LOCKED`
+(the amount of an approved entry cannot change) and
+`STATE_CHANGE_REQUIRES_TRANSITION_FUNCTION` (no direct status write). An approval
+also requires an attestation (`finance_approve_attested`, `entry_attestation`,
+`verify_attestation`).
+
+**Lina's public link — the audit's P1 finding re-checked.** The page is not an
+empty shell: it is a landing with the logo, the tagline and a phone-number entry
+(«ابعتلي الكود»), and the product sits behind phone verification. Read with a
+text-only fetch it looks like a welcome screen, which is what the audit saw; in a
+browser the entry control is present. No defect established, and the deeper
+Lina checks (offline, sync, sharing) remain to be done in Phase 4.
