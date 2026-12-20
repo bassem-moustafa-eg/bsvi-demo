@@ -333,3 +333,16 @@ CLI and the account password cannot be typed from here:
 `node gen/build.mjs`) and `npx surge . lina-qaema.surge.sh` for Lina (from the
 `gh-pages` checkout). The GitHub Pages copies of both branches are the previews
 until then.
+
+## Regression sweep after the shell changes (20 Dec 2026)
+
+Every route in the navigation — 75 paths — walked as the demo guest at 390×844 on
+the deployed build (`index-B9FAoeum.js`), after the role navigation, the dictionary,
+the coverage chip and the first-hydrate skeleton had shipped:
+
+- 75 of 75 rendered content (no screen under 120 characters of body text);
+- no console errors and no uncaught exceptions on any route;
+- the guest entry itself worked from the login screen.
+
+That is the "test all routes" item the roadmap asks for at the end of the
+stability phase, run against production rather than a local build.
