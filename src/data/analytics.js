@@ -58,17 +58,52 @@ function accumulate(acc, row) {
   return acc
 }
 
+/**
+ * Ratios that must come from their own numerator and denominator.
+ *
+ * A percentage averaged across branches answers a different question from the
+ * percentage of the whole: three branches at 90/90/10 do not collect 63%. These
+ * are computed from the summed bases instead. A percentage whose base is not in
+ * the row data cannot be aggregated this way, so it keeps the branch mean and is
+ * labelled as such rather than passed off as a portfolio figure.
+ */
+const RATIO_OF_SUMS = {
+  collectionRate: (acc) => (acc.portfolio > 0 ? (acc.collectionWeighted / acc.portfolio) : null),
+  par30: (acc) => (acc.portfolio > 0 ? (acc.parWeighted / acc.portfolio) : null),
+  // gross_margin_pct is deliberately NOT here: the seeded percentages do not
+  // reconcile with (revenue − directCost) / revenue (mean 9.5% vs 63.3% on the
+  // same rows), so the base of that metric is unconfirmed. Until the metric
+  // owner states it, the figure keeps the branch mean and says so.
+}
+
+/** Percentages whose base is not carried in the row: mean of branches, stated. */
+const BRANCH_MEAN_PERCENT = new Set([
+  'otif_pct', 'fill_rate_pct', 'returns_pct', 'expiry_pct', 'rx_share_pct',
+  'like_for_like_pct', 'cm_ratio_pct', 'gross_margin_pct',
+])
+
 function finish(acc) {
   const cost = acc.directCost + acc.opex
   const profit = acc.revenue - cost
   const metricAvg = {}
+  const metricBasis = {}
   for (const [key, sum] of Object.entries(acc.metricSums || {})) {
+    if (RATIO_OF_SUMS[key]) {
+      const value = RATIO_OF_SUMS[key](acc)
+      if (value != null) {
+        metricAvg[key] = value
+        metricBasis[key] = 'ratio-of-sums'
+        continue
+      }
+    }
     const n = acc.metricCounts[key] || 0
     metricAvg[key] = n ? sum / n : 0
+    metricBasis[key] = BRANCH_MEAN_PERCENT.has(key) ? 'branch-mean' : 'mean'
   }
   return {
     ...acc,
     metricAvg,
+    metricBasis,
     cost,
     profit,
     margin: acc.revenue > 0 ? (profit / acc.revenue) * 100 : 0,

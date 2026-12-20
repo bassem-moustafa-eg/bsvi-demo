@@ -76,3 +76,30 @@ all-sectors 58 metric entries.
 **States.** Error banner with retry already existed for a failed dataset; `Empty`
 exists and is used on 53 screens. Added a first-hydrate skeleton in `AppShell` so
 a slow load shows the shape of a screen instead of empty tables.
+
+## Phase 2 — data and metric quality (in progress)
+
+**Ratio aggregation now states its basis.** `summarise()` used to average every
+numeric field across branches, percentages included. It now separates the two
+cases and records which one applied in `metricBasis`:
+
+- `collectionRate` and `par30` are ratio-of-sums from the portfolio base
+  (portfolio-weighted), as before;
+- percentages whose base is not carried in the row (`otif_pct`, `fill_rate_pct`,
+  `returns_pct`, `expiry_pct`, `rx_share_pct`, `like_for_like_pct`,
+  `cm_ratio_pct`, `gross_margin_pct`) keep the branch mean and are labelled
+  «متوسط الفروع، مش رقم الشركة» where they appear as a headline figure.
+
+**Finding — gross margin does not reconcile.** On the December 2025 demo rows the
+branch mean of `gross_margin_pct` is 9.52% while `(Σ revenue − Σ directCost) /
+Σ revenue` is 63.33%. The two cannot both be the metric, so the seeded
+percentages do not derive from those two fields. It therefore keeps the labelled
+branch mean and is *not* silently recomputed; the base needs the metric owner's
+definition before it can be a ratio-of-sums. Collection rate on the same rows:
+branch mean 91.20%, portfolio-weighted 93.15% — the weighted figure is the one
+shown.
+
+**Open data questions for the metric owners** (each blocks a ratio-of-sums
+conversion): the denominator behind `otif_pct`, `fill_rate_pct`, `returns_pct`,
+`expiry_pct`, `rx_share_pct` and `like_for_like_pct`; the base of
+`gross_margin_pct`; and whether `cm_ratio_pct` shares that base.

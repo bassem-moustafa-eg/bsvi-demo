@@ -203,6 +203,10 @@ export default function MyWorld() {
   })()
 
   // A sector's own metric, read straight out of the reported rows.
+  // A percentage whose base is not carried in the row data is a mean of the
+  // branches, not a figure for the company. It is shown with the number and the
+  // label, never presented as if it were aggregated from the whole.
+  const meanOfBranches = (m) => Boolean(m && group.metricBasis?.[m.id] === 'branch-mean')
   const sectorValue = (m) => {
     if (!m) return null
     const sum = group.metricSums?.[m.id]
@@ -212,6 +216,7 @@ export default function MyWorld() {
     if (unit === 'count') return fmt.num(sum)
     return fmt.moneyCompact(sum)
   }
+  const sectorHint = (m) => (meanOfBranches(m) ? t('common.meanOfBranches') : undefined)
   const primaryValue = sectorValue(primary)
 
   const kpis = [
@@ -240,6 +245,7 @@ export default function MyWorld() {
       ? {
           label: pick(primary, 'name'),
           value: primaryValue || t('sec.noValue'),
+          hint: sectorHint(primary),
           delta: null,
           tone: 'neutral',
           icon: Wallet,
