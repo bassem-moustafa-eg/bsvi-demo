@@ -30,7 +30,7 @@ export const ROLE_NAV = {
   ceo: {
     first: '/executive',
     sections: {
-      overview: ['executive', 'performance', 'myWorld', 'sector'],
+      overview: ['executive', 'performance', 'myWorld', 'sector', 'glossary'],
       intelligence: ['profit', 'branchHealth', 'earlyWarning', 'forecast', 'decision', 'copilot'],
       management: ['actionPlans', 'tasks', 'notifications', 'decisionHistory'],
       reports: ['reports'],
@@ -41,7 +41,7 @@ export const ROLE_NAV = {
   cfo: {
     first: '/finance/rollup',
     sections: {
-      overview: ['executive', 'performance', 'myWorld'],
+      overview: ['executive', 'performance', 'myWorld', 'glossary'],
       intelligence: ['profit', 'cost', 'rollup', 'forecast', 'decision', 'benchmarking'],
       operations: ['finReview', 'finApprovals', 'finRecords', 'finLedger', 'finBudgets', 'finReports', 'finAudit', 'finQuality'],
       management: ['actionPlans', 'tasks'],
@@ -53,7 +53,7 @@ export const ROLE_NAV = {
   coo: {
     first: '/branch-health',
     sections: {
-      overview: ['executive', 'performance', 'myWorld'],
+      overview: ['executive', 'performance', 'myWorld', 'glossary'],
       intelligence: ['branchHealth', 'earlyWarning', 'benchmarking', 'opportunities', 'decision'],
       management: ['actionPlans', 'tasks', 'notifications'],
       operations: ['procurement', 'collections', 'quality', 'legal'],
@@ -65,7 +65,7 @@ export const ROLE_NAV = {
   'regional-manager': {
     first: '/branch-health',
     sections: {
-      overview: ['myWorld', 'performance', 'executive'],
+      overview: ['myWorld', 'performance', 'executive', 'glossary'],
       intelligence: ['branchHealth', 'benchmarking', 'earlyWarning', 'rollup'],
       management: ['actionPlans', 'tasks', 'notifications'],
       operations: ['finReview', 'finReturned', 'finQuality'],
@@ -77,7 +77,7 @@ export const ROLE_NAV = {
   'branch-manager': {
     first: '/',
     sections: {
-      overview: ['myWorld', 'performance'],
+      overview: ['myWorld', 'performance', 'glossary'],
       operations: ['finNew', 'finNewOp', 'finMine', 'finReturned', 'finDocs'],
       management: ['tasks', 'notifications', 'actionPlans'],
       intelligence: ['branchHealth'],
@@ -89,7 +89,7 @@ export const ROLE_NAV = {
   analyst: {
     first: '/performance',
     sections: {
-      overview: ['executive', 'performance', 'myWorld', 'sectorPlaybook'],
+      overview: ['executive', 'performance', 'myWorld', 'sectorPlaybook', 'glossary'],
       intelligence: ['profit', 'cost', 'benchmarking', 'forecast', 'decisionSim', 'copilot'],
       operations: ['finRecords', 'finOpRecords', 'finQuality', 'finImport', 'finReports'],
       reports: ['reports'],
@@ -100,7 +100,7 @@ export const ROLE_NAV = {
   'finance-officer': {
     first: '/finance/submissions',
     sections: {
-      overview: ['myWorld', 'performance'],
+      overview: ['myWorld', 'performance', 'glossary'],
       operations: ['finNew', 'finNewOp', 'finMine', 'finReview', 'finReturned', 'finRecords', 'finDocs', 'finLedger', 'finBudgets'],
       management: ['tasks', 'notifications'],
       reports: ['reports'],
@@ -111,7 +111,7 @@ export const ROLE_NAV = {
   'internal-auditor': {
     first: '/finance/audit',
     sections: {
-      overview: ['myWorld'],
+      overview: ['myWorld', 'glossary'],
       operations: ['finLedger', 'finAudit', 'finRecords', 'finDocs'],
       access: ['governance', 'roleReview', 'exceptions'],
       reports: ['reports'],
@@ -122,7 +122,7 @@ export const ROLE_NAV = {
   'data-manager': {
     first: '/finance/import',
     sections: {
-      overview: ['myWorld', 'performance'],
+      overview: ['myWorld', 'performance', 'glossary'],
       operations: ['finImport', 'finQuality', 'finRecords', 'finOpRecords'],
       administration: ['metrics', 'dataQuality', 'sectors', 'branches'],
       reports: ['reports'],
@@ -133,7 +133,7 @@ export const ROLE_NAV = {
   'it-admin': {
     first: '/admin/system-health',
     sections: {
-      overview: ['myWorld'],
+      overview: ['myWorld', 'glossary'],
       access: ['members', 'inviteMembers', 'accessSettings', 'exceptions', 'governance'],
       administration: ['adminHome', 'systemHealth', 'users', 'roles', 'permissions', 'aiGateway', 'settings', 'platform'],
     },
