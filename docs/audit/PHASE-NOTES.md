@@ -360,3 +360,10 @@ the entry screen rendering, the offline bar present and switching on when the
 network is cut, and no console errors. **Not verified:** the retry itself needs a
 signed-in session that loses the network mid-write; that belongs to the Phase 4
 offline/conflict test with two sessions, which is still open.
+
+**Sector switching still works with role navigation in place.** On the deployed
+build, choosing Pharmacies from `/sector` → "See what you gain" → "Open the app"
+moves the app to the sector's first screen (`#/profit`), updates the header pill to
+"Pharmacies · Choose the sector again", and stores `pvm.sector = pharmacies`. The
+role filter and the sector ordering coexist: the sector decides the order and the
+first screen, the role decides which sections appear.
