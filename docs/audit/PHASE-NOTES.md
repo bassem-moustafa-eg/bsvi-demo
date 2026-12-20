@@ -386,3 +386,33 @@ What would unblock it: a test account whose session can be seeded directly (a
 stored refresh token for a throwaway address), or permission to run one long-lived
 headless browser across a few minutes while the code is fetched. Neither is worth
 doing to his real wedding list, and no test data was written to it.
+
+### Report centre: a sector report the data cannot fill is not offered
+
+The sector report set was listed from the sector's definition alone, so a report
+could open with one column of numbers and the rest empty. The menu now builds each
+sector report against the rows actually in scope for the chosen period and scope,
+and keeps only the reports that can fill at least two columns. A thin sheet is not
+a report; it is a promise the data cannot keep.
+
+The first version of this filtered against the sector's metric definitions before
+they had loaded, and emptied the whole sector part of the menu on a cold load. The
+filter now waits for the definitions and shows the unfiltered set until they are
+in hand, so the menu is never emptied.
+
+Verified on the deployed build (`index-4X4I6rp2.js`) at 390×844, signed in as the
+owner, one full page load per sector:
+
+| Sector chosen | Sector reports offered |
+| --- | --- |
+| Pharmacies | Pharmacy sales and margin · Stock, cover and expiry · Prescription economics |
+| Hotels | Rooms and occupancy · Rate and RevPAR · Food and beverage attach · Cost per occupied room |
+| Retail | Store performance · Basket and conversion · Stock turn and shrinkage · Sales per square metre |
+| Restaurants | Outlet performance · Labour efficiency · Delivery versus dine-in |
+| Wholesale | Stock and days of cover · Cash conversion cycle · Service level |
+| Transport | Consignment performance · On-time and failed delivery · Cost per shipment · Courier productivity |
+
+Each list carries the base reports (executive summary, financial position, revenue,
+expenses, budget versus actual, location contribution, approval ageing, operational
+records, data quality, tasks, access and governance, audit history) ahead of the
+sector set, and no sector shows another sector's reports. No menu was emptied.
