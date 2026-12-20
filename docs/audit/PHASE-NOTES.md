@@ -186,3 +186,26 @@ not the imported history, are their figures. Nothing was double counted.
 of 5.22%; the current Executive screen shows "PAR > 30 DAYS 5.2%, tolerance 5".
 They agree. The 7.1% seen in an earlier capture came from a build before the
 aggregation work and is no longer what is served.
+
+## Baselines for the other two products (20 Dec 2026)
+
+The audit covers three products. PVM's repository already matched its deployment;
+the other two needed a baseline before any change could be made honestly.
+
+**Corporate site — `bassem-moustafa-eg/bsvi-site`, commit `0156110`.** The site has
+no build step, so the deployed files *are* the source. Captured from
+https://bsvi-technology.surge.sh/ byte for byte: 6 Arabic pages, 6 English pages,
+`assets/style.css`, `assets/app.js`, `assets/contact.js`, brand marks, product
+screenshots and the Lina list download (34 files). Verified after the fact:
+`index.html` and `assets/style.css` re-fetched from the live site hash identically
+to the committed copies (SHA-256 match).
+
+**Lina — `bassem-moustafa-eg/lina-site`, commit `0e4794e`.** The live app is *not*
+the 417 KB single-file bundle in the older `lina-qaema` repository: the served
+`index.html` is 1,925 bytes and loads `lina.css`, `lina.js`, `vendors-data.js`,
+`journey-data.js`, `deed-data.js`, `checklist-data.js`, the service worker and the
+icons. Those files were captured exactly as served and committed as the immutable
+baseline; the older repository is left untouched. Byte-identical copies of
+`index.html` and `sw.js` are kept outside the working tree before any change, and
+Lina changes will be one concern at a time, tested at a phone-sized viewport, with
+nothing done as a bulk edit of a bundle.
