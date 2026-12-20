@@ -166,6 +166,7 @@ so the screen reconciles with its documented source and the gap to the raw rows 
 explained: nine branches have approved entries for that month and those entries,
 not the imported history, are their figures. Nothing was double counted.
 
-**Open item:** the same run gives portfolio-weighted PAR30 of 5.22%, while an
-earlier capture of the Executive screen showed 7.1%. One of the two is a different
-month or scope; it needs pinning down before the risk figure is trusted.
+**PAR30 checked on the live screen.** The harness gives portfolio-weighted PAR30
+of 5.22%; the current Executive screen shows "PAR > 30 DAYS 5.2%, tolerance 5".
+They agree. The 7.1% seen in an earlier capture came from a build before the
+aggregation work and is no longer what is served.
