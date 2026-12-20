@@ -35,6 +35,22 @@ deploy steps, invariants.
 | demo guest INSERT `records` | 403, row-level security violation |
 | demo guest UPDATE visible row | 200, zero rows affected, row unchanged on re-read |
 
+Per-scope counts, evaluated with the policy's own predicate (the README's old
+282 / 152 / 134 are stale and were removed from the docs):
+
+| Member scope | Records visible | Of 544 in the tenant |
+| --- | --- | --- |
+| tenant (owner, admin, reader) | 544 | all |
+| region `cairo` | 355 | narrowed |
+| region `alexandria` | 349 | narrowed |
+| branch `cai-helio` | 350 | narrowed |
+| branch with an empty `scope_id` | 322 | tenant-wide rows only |
+
+**Data defect found while doing it:** one member (`salma.ragab@nilegrowth.demo`)
+is `scope_type = 'branch'` with an empty `scope_id`, so the policy gives them the
+tenant-wide rows and nothing of any branch. That member row should carry a branch
+or be a tenant-level reader; it is a member-record defect, not a policy hole.
+
 **Secrets audit.** Full git history (5 commits), working tree, `public/` and the
 built bundle scanned for JWTs, `sbp_`, `ghp_`, Brevo and model keys and password
 assignments. Only the Supabase **anon** key (JWT role `anon`) appears, in the two
