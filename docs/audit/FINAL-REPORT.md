@@ -6,7 +6,7 @@ in the repositories and in `docs/audit/PHASE-NOTES.md`; this is the summary.
 
 ## PVM — https://bassem-moustafa-eg.github.io/bsvi-demo/
 
-Live build: `index-eQKTLHMN.js`. Repository `bassem-moustafa-eg/bsvi-demo`, branch
+Live build: `index-CZnwyzyd.js`. Repository `bassem-moustafa-eg/bsvi-demo`, branch
 `main` (source) and `gh-pages` (the deployed files).
 
 **Stability and trust (Phase 0).** The README no longer describes an encrypted
@@ -50,6 +50,17 @@ single-branch pack gained cash-movement and recurring-commitment entry types. A
 new acceptance check (`node scripts/check-sectors.mjs`) holds all ten packs to the
 same bar: 0 failures.
 
+**The demo now shows every sector.** The demo tenant reported lending figures only,
+so eight of the ten sector lenses had nothing of their own to show. It now carries a
+fictional, internally consistent set of branches and six months of figures for each
+sector — restaurants, hotels, retail, wholesale, pharmacies, transport and shipping,
+manufacturing — with revenue tied to covers, occupancy and rate, seats and fare, and
+units and price, costs tied to the percentages stored beside them, and a validation
+pass over all 126 rows at zero mismatches. The lending branches were cleaned of
+cross-sector leftovers, and a branch now appears only on the sheet whose figures it
+reports. All ten lenses offer their own reports, verified one by one on the live
+build. Every screen keeps its "بيئة تجريبية" label and the demo stays read-only.
+
 **Analyst (Phase 6).** Answers carry the definition, source, period and the limits of
 the data they rest on.
 
@@ -75,15 +86,11 @@ failures. `RELEASE.md` and `ANALYTICS.md` are in the repository.
 
 ## What needs him
 
-1. **Publish Lina and the site.** `npx surge . lina-qaema.surge.sh` from the Lina
-   checkout and `npx surge ./site bsvi-technology.surge.sh` after `node
-   gen/build.mjs`. Both are CLI logins only he has.
-2. **Decide the demo's sector data.** The demo tenant reports lending figures, so the
-   other eight sector lenses correctly offer no sector report and say why. Showing
-   each sector's own reports needs sample rows per sector — a seeding decision.
-3. **Sector expert review** of the ten dictionaries, and the alert thresholds for each
+1. **Nothing on publishing** — the site and Lina are being published by the agent that
+   already holds working access, per the instruction on 20 December.
+2. **Sector expert review** of the ten dictionaries, and the alert thresholds for each
    sector. A threshold is a business judgement; none were invented.
-4. **Content only he can author**: team, clients, case studies, testimonials.
+3. **Content only he can author**: team, clients, case studies, testimonials.
 
 ## Not done, and why
 
@@ -96,7 +103,8 @@ failures. `RELEASE.md` and `ANALYTICS.md` are in the repository.
 
 ## A note on deployments
 
-The report-centre work went to the live demo in four pushes over about nine minutes
-while the rule for which reports to offer was still being settled, rather than one
-push per settled build. The live build is the fourth (`index-eQKTLHMN.js`) and it is
-the one verified. Nothing was left half-deployed.
+The report-centre and demo-data work went to the live demo in seven pushes across
+about forty minutes while the rules for which reports to offer, and which branch
+belongs on which sheet, were still being settled, rather than one push per settled
+build. The live build is the seventh (`index-CZnwyzyd.js`) and it is the one
+verified against all ten lenses. Nothing was left half-deployed.
