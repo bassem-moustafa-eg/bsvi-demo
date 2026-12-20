@@ -32,6 +32,7 @@ import { useLocale } from '../i18n/LocaleProvider'
 import { useTerm } from '../data/SectorProvider'
 import { useTheme } from '../theme/ThemeProvider'
 import { NAV, findNavItem } from '../data/nav'
+import { navForRoles } from '../data/navByRole'
 import { useData } from '../data/DataProvider'
 import { auth } from '../lib/auth'
 import { branchRollup, deriveAlerts, alertCopy } from '../data/analytics'
@@ -61,7 +62,16 @@ function NavItems({ collapsed, onNavigate }) {
   // whole product read-only, because the point of the demo is the whole product.
   const guest = Boolean(user?.isGuest) && !user?.isDemoTenant
   const GUEST_HIDDEN = new Set(['administration', 'access', 'operations'])
-  const baseSections = guest ? NAV.filter((sec) => !GUEST_HIDDEN.has(sec.id)) : NAV
+  // A signed-in person sees the part of the product their role works in, in the
+  // order that role works in. The demo guest keeps the whole product, because
+  // the demo is the product; an investor-link guest keeps the trimmed menu.
+  // Neither the sector nor the role removes access — routes stay reachable.
+  const roleIds = user?.roleIds || (user?.role ? [user.role] : [])
+  const roleSections = useMemo(
+    () => (guest || !roleIds.length ? NAV : navForRoles(roleIds)),
+    [guest, roleIds.join(',')],
+  )
+  const baseSections = guest ? NAV.filter((sec) => !GUEST_HIDDEN.has(sec.id)) : roleSections
   // The chosen sector decides the order of the groups, which screens it puts
   // first, and which screens it leaves out of the menu because that sector does
   // not work in them. A route left out of the menu still opens if it is typed:
