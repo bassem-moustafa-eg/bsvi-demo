@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Search, BookOpen, ExternalLink } from 'lucide-react'
 import { Badge, Panel, PageIntro } from '../components/Ui'
 import { useLocale } from '../i18n/LocaleProvider'
 import { SECTORS, sectorById } from '../data/sectorProfiles'
 import { SECTOR_SPECS, SOURCES } from '../data/sectorSpecs'
 import { useSectorPref } from '../lib/sectorPref'
+import { supabase, backendEnabled } from '../lib/backend'
 
 /**
  * The dictionary.
@@ -23,6 +24,26 @@ export default function Glossary() {
   const [scope, setScope] = useState('mine')
   const [tab, setTab] = useState('metrics')
   const [q, setQ] = useState('')
+  // The sector rows are the wording of record: a company edits its own copy,
+  // and the dictionary has to print what the company actually sees on screen,
+  // not the wording the bundle was built with.
+  const [sectorRows, setSectorRows] = useState({})
+  useEffect(() => {
+    if (!backendEnabled) return
+    let live = true
+    supabase
+      .from('sectors')
+      .select('id,name_en,name_ar,metrics,terminology')
+      .then(({ data }) => {
+        if (!live) return
+        const map = {}
+        for (const row of data || []) map[row.id] = row
+        setSectorRows(map)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const sectors = scope === 'mine' ? [mine] : SECTORS
 
@@ -32,7 +53,23 @@ export default function Glossary() {
       const spec = SECTOR_SPECS[profile.id]
       if (!spec) continue
       const sectorName = ar ? profile.nameAr || profile.ar : profile.nameEn || profile.en
-      if (tab === 'metrics') {
+      const row = sectorRows[profile.reportSetKey || profile.id]
+      if (tab === 'metrics' && row && Array.isArray(row.metrics) && row.metrics.length) {
+        for (const m of row.metrics) {
+          const specMetric = (spec.metrics || []).find((x) => x.id === m.id || x.en === m.nameEn)
+          rows.push({
+            key: `${profile.id}:metric:${m.id}`,
+            kind: 'metric',
+            sector: sectorName,
+            title: ar ? m.nameAr || m.nameEn : m.nameEn || m.nameAr,
+            alt: ar ? m.nameEn : m.nameAr,
+            unit: m.unit || '',
+            why: specMetric ? (ar ? specMetric.whyAr : specMetric.whyEn) : '',
+            formula: specMetric ? (ar ? specMetric.formulaAr : specMetric.formulaEn) : '',
+            source: specMetric ? specMetric.source : '',
+          })
+        }
+      } else if (tab === 'metrics') {
         for (const m of spec.metrics || []) {
           rows.push({
             key: `${profile.id}:metric:${m.id}`,
@@ -81,7 +118,7 @@ export default function Glossary() {
     return rows.filter((r) =>
       [r.title, r.alt, r.why, r.formula, r.sector].join(' ').toLowerCase().includes(needle),
     )
-  }, [sectors, tab, q, ar])
+  }, [sectors, tab, q, ar, sectorRows])
 
   const tabs = [
     { id: 'metrics', label: t('glossary.tab.metrics') },
