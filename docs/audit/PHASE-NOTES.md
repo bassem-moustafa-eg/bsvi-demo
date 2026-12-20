@@ -570,3 +570,37 @@ characters and the largest the ledger at 8,803. Two hashes I tried (`/governance
 This is a check, not the full sweep: the 75-route guest sweep recorded above was
 run on the earlier build, and the only thing that changed since is the report
 centre.
+
+## Lina — third change: the "left in budget" figure stopped ignoring commitments
+
+The home screen's money row showed three boxes: budget, paid, and «فاضل من
+الميزانية» computed as budget − paid. That figure counts money as still available
+after a purchase has been agreed and not yet paid, which is the ambiguity the audit
+names: an unaccepted quote is not a commitment, but an agreed purchase is, and the
+number on screen said otherwise.
+
+`totals()` now returns `committed` (items marked done but not paid) and `available`
+(budget − paid − committed). The home row shows the committed box only when it is
+above zero, and the available figure replaces the old one. The list screen's header
+says «المتاح للشراء» and, when there is a commitment, adds «· محجوز ولم يُدفع: …».
+The shared-list summary uses the same figure. `over` now measures paid plus
+committed against the budget, so "over budget" appears when the commitments, not
+only the payments, have passed it. Labels in both languages:
+«محجوز لمشتريات مؤكدة» / "Committed, unpaid" and «المتاح للشراء» / "Available to buy".
+
+**Verified** on a local copy at 390×844 in a headless Chrome, with a budget of
+100,000 and three lines (20,000 paid, 15,000 agreed and unpaid, 30,000 still a
+plan):
+
+| Arabic | English |
+| --- | --- |
+| الميزانية 100,000 ج.م | Budget 100,000 EGP |
+| اتدفع 20,000 ج.م | Paid 20,000 EGP |
+| محجوز لمشتريات مؤكدة 15,000 ج.م | Committed, unpaid 15,000 EGP |
+| المتاح للشراء 65,000 ج.م | Available to buy 65,000 EGP |
+
+No console errors in either language. The old figure would have read 80,000, which
+is 15,000 more than the household can actually commit. Screenshots:
+`lina-budget-ar-390.png`, `lina-budget-en-390.png`. Committed as `30a80ec` on
+`gh-pages`; the pre-change file is in `/downloads/lina-baseline/`. The
+`surge` production copy is untouched — publishing it is still his step.
