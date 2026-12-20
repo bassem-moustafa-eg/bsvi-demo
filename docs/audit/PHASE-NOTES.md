@@ -501,3 +501,16 @@ all twelve pages with their alternates.
 
 **Not verified visually.** The site is not published, so the built pages were
 checked as files and links, not rendered. Rendering belongs to the publish step.
+
+### A sector report in Arabic, on the deployed build
+
+Opened the report centre on `index-D9Rb7gkW.js` with the interface in Arabic
+(`dir="rtl"`) and the lending sector chosen, then selected «أداء الفروع» from the
+report list. Column heads as rendered:
+
+الفرع · المحفظة القائمة · عملاء نشطون · المصروف · نسبة التحصيل · أشهر مُبلَّغ عنها
+
+Ten branch rows under them. No field id reached the screen, and the two columns
+that only appear because of the alias pairs (`المصروف` from `disbursed`,
+`نسبة التحصيل` from `collectionRate`) are both there — before that change the
+sheet printed three columns where it now prints five.
