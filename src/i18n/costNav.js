@@ -18,6 +18,8 @@ export const costNav = {
     'nav.costFinanceTax': 'Finance & tax',
     'nav.costBudget': 'Budget and forecast',
     'nav.costClosing': 'Period closing',
+    'nav.costDrivers': 'Why profit moved',
+    'nav.costReports': 'Financial reports',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
@@ -31,6 +33,8 @@ export const costNav = {
     'nav.costFinanceTax': 'التمويل والضرائب',
     'nav.costBudget': 'الموازنة والتوقعات',
     'nav.costClosing': 'إقفال الفترة',
+    'nav.costDrivers': 'لماذا تغير الربح',
+    'nav.costReports': 'التقارير المالية',
   },
 }
 

@@ -104,6 +104,8 @@ export const NAV = [
       { id: 'costFinanceTax', path: '/cost/finance-tax', icon: Receipt, live: true },
       { id: 'costBudget', path: '/cost/budget', icon: Wallet, live: true },
       { id: 'costClosing', path: '/cost/closing', icon: ClipboardCheck, live: true },
+      { id: 'costDrivers', path: '/cost/drivers', icon: TrendingUp, live: true },
+      { id: 'costReports', path: '/cost/reports', icon: FileText, live: true },
     ],
   },
   {
