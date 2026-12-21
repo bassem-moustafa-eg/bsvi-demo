@@ -1,0 +1,1 @@
+const sql="delete from public.guest_links where id like 'gl-qa-%';\nselect 'BEGINMARK'||coalesce(string_agg(id, ', '),'none left')||'ENDMARK' as p from public.guest_links where id like 'gl-qa-%';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';
