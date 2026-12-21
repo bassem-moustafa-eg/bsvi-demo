@@ -99,6 +99,7 @@ import CostClosing from './pages/cost/Closing'
 import CostDrivers from './pages/cost/Drivers'
 import CostReports from './pages/cost/CostReports'
 import GeoRegister from './pages/cost/GeoRegister'
+import AssistantSettings from './pages/AssistantSettings'
 
 import SetPassword from './pages/SetPassword'
 
@@ -213,6 +214,7 @@ function Workspace() {
                     <Route path="cost/drivers" element={<CostDrivers />} />
                     <Route path="cost/reports" element={<CostReports />} />
                     <Route path="cost/geo" element={<GeoRegister />} />
+                    <Route path="admin/assistant" element={<AssistantSettings />} />
                     <Route path="about" element={<About />} />
                     <Route path="platform" element={<Platform />} />
                     <Route path="*" element={<ModulePage />} />

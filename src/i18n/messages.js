@@ -1227,6 +1227,7 @@ export const messages = {
     'nav.inviteMembers': 'Invite Members',
     'nav.guests': 'External Guests',
     'nav.accessSettings': 'Tenant Access Settings',
+    'nav.assistantSettings': 'Assistant settings',
 
     'sev.critical': 'Critical',
     'sev.warning': 'Warning',
@@ -3722,6 +3723,7 @@ export const messages = {
     'nav.inviteMembers': 'دعوة أعضاء',
     'nav.guests': 'الضيوف الخارجيون',
     'nav.accessSettings': 'إعدادات الوصول للمؤسسة',
+    'nav.assistantSettings': 'إعدادات المساعد',
 
     'sev.critical': 'حرج',
     'sev.warning': 'تحذير',

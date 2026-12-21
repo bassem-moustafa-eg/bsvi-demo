@@ -30,10 +30,18 @@ export function useAiSettings() {
   const settings = { ...DEFAULT_SETTINGS, ...(row || {}) }
 
   const setEnabled = useCallback(
-    async (providerEnabled, who) => {
+    async (providerEnabled, who, provider, model) => {
       setSaving(true)
       try {
-        const doc = { ...settings, id: DOC, providerEnabled, updatedAt: new Date().toISOString(), updatedBy: who || '' }
+        const doc = {
+          ...settings,
+          id: DOC,
+          providerEnabled,
+          provider: provider || settings.provider || DEFAULT_SETTINGS.provider,
+          model: model || settings.model || DEFAULT_SETTINGS.model,
+          updatedAt: new Date().toISOString(),
+          updatedBy: who || '',
+        }
         const outcome = await saveOutcome(db.upsertShared(AI_SETTINGS, doc, DOC, WRITE))
         if (outcome && outcome.ok === false) return { ok: false, reason: outcome.reason || 'unknown' }
         if (refetch) refetch()
