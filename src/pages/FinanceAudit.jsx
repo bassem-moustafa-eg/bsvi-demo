@@ -8,7 +8,7 @@ import { useGovernance } from '../data/GovernanceProvider'
 import { useFinance } from '../data/FinanceProvider'
 
 export default function FinanceAudit() {
-  const { t, fmt, pick } = useLocale()
+  const { t, fmt, pick, lang } = useLocale()
   const { audit } = useGovernance()
   const { can } = useFinance()
   const [query, setQuery] = useState('')
