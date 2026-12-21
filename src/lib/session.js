@@ -179,25 +179,50 @@ export async function signInGuest() {
   return finishSignIn()
 }
 
-/** Restore a stored session after a reload. */
+/**
+ * Restore a stored session after a reload.
+ *
+ * A dropped connection is not a sign-out. The previous version cleared the
+ * session on any failure, so a flaky network at load time threw the person back
+ * to the login screen and cost them their session for a reason that had nothing
+ * to do with their account. Now the stored session is kept unless the server
+ * actually says the account is gone or inactive; the worst case is one reload
+ * that shows the login screen while the session underneath is still there.
+ */
 export async function restore() {
   if (!backendEnabled) return null
+  const session = await backendSession().catch(() => null)
+  if (!session) return null
+
+  let member = null
   try {
-    const session = await backendSession()
-    if (!session) return null
-    const member = await backendMember()
-    if (!member || member.status !== 'active') {
-      await backendSignOut().catch(() => {})
+    member = await backendMember()
+  } catch {
+    // One retry, then keep the session and let the next load try again.
+    await new Promise((r) => setTimeout(r, 600))
+    try {
+      member = await backendMember()
+    } catch {
       return null
     }
-    await loadEverything()
-    account = profileFrom(member)
-    announce()
-    return account
-  } catch {
-    clear()
+  }
+
+  // This answer did come from the server: the account is gone or inactive.
+  if (!member || member.status !== 'active') {
+    await backendSignOut().catch(() => {})
     return null
   }
+
+  try {
+    await loadEverything()
+  } catch {
+    // Signed in and active; only the data did not arrive. Keep the session.
+    return null
+  }
+
+  account = profileFrom(member)
+  announce()
+  return account
 }
 
 export function clear() {
