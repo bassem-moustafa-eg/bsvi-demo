@@ -67,6 +67,7 @@ const INTENTS = [
   { id: 'top', re: /أفضل\s*الفروع|أعلى\s*الفروع|أكبر\s*فرع|top branch|best branch|highest profit|أكتر\s*فرع|اكتر\s*فرع/i },
   { id: 'comparePeriods', re: /مقارنة\s*شهر|الشهر\s*السابق|عن\s*الشهر|compare.*(month|period)|previous month/i },
   { id: 'compareBranches', re: /قارن|مقارنة|compare/i },
+  { id: 'collections', re: /تحصيل|التحصيلات|محصل|collection|collected/i },
   { id: 'expenses', re: /مصروفات|المصاريف|أكبر\s*بند|اكبر\s*بند|expense|cost breakdown|spend/i },
   { id: 'profit', re: /ربح|أرباح|كسب|خسر|profit|earn|margin|bottom line|how much .*(make|made|earn)|company .*(make|made)|made this month/i },
   { id: 'revenue', re: /إيراد|الإيرادات|مبيعات|revenue|sales|turnover/i },
@@ -131,6 +132,8 @@ export function planQuestion({ question, deps, lang = 'ar', period, previous = n
       if (visibleMention.length === 1) return { ...base, kind: 'answer', tool: 'get_branch_profit', args: { period: chosen, branchId: visibleMention[0].id } }
       return { ...base, kind: 'clarify', code: 'whichBranches' }
     }
+    case 'collections':
+      return { ...base, kind: 'answer', tool: 'get_revenue_vs_collections', args: { period: chosen, branchId: visibleMention[0] ? visibleMention[0].id : null } }
     case 'expenses':
       return { ...base, kind: 'answer', tool: 'get_expense_breakdown', args: { period: chosen, branchId: visibleMention[0] ? visibleMention[0].id : null } }
     case 'profit':

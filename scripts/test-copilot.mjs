@@ -79,6 +79,7 @@ const deps0 = {
     { id: 'r2', period: '2025-12', status: 'applied', allocated: 40000, unallocated: 30000 },
   ],
   taxPositions: [],
+  metrics: [{ branchId: 'b1', month: '2025-11', revenue: 1000000, collected: 1300000, disbursed: 400000, portfolio: 12000000 }],
 }
 
 const deps = makeToolDeps(deps0)
@@ -250,6 +251,12 @@ check('20 write refused', () => {
 })
 
 // extras: period reading and branch resolution in both languages
+check('24 collections are not revenue', () => {
+  const { plan, answer } = ask('التحصيلات كانت كام في نوفمبر 2025؟')
+  assert.equal(plan.result.tool, 'get_revenue_vs_collections')
+  assert.match(answer.text, /1,300,000/)
+  assert.match(answer.text, /ليست|ليس إيراد|ولا واحد/)
+})
 check('21 period from Arabic month', () => {
   assert.equal(periodFrom('شهر نوفمبر', P, '2025-11'), '2025-11')
   assert.equal(periodFrom('2025-10', P, '2025-11'), '2025-10')

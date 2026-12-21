@@ -32,7 +32,7 @@ const CHIPS = [
 export default function CopilotDock() {
   const { t, lang } = useLocale()
   const { can, superAdmin, visibleBranchIds } = useGovernance()
-  const { branches } = useData()
+  const { branches, metrics } = useData()
   const cost = useCost()
 
   const [open, setOpen] = useState(false)
@@ -59,8 +59,9 @@ export default function CopilotDock() {
         budgets: cost.budgets,
         runs: cost.runs,
         taxPositions: cost.taxPositions,
+        metrics: metrics || [],
       }),
-    [branches, visibleBranchIds, cost.pnlFor, cost.companyFor, periods, cost.entries, cost.budgets, cost.runs, cost.taxPositions],
+    [branches, visibleBranchIds, cost.pnlFor, cost.companyFor, periods, cost.entries, cost.budgets, cost.runs, cost.taxPositions, metrics],
   )
   const tools = useMemo(() => buildTools(deps), [deps])
 

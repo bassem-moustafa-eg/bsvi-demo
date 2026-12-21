@@ -21,7 +21,7 @@ const pct = (n, digits = 1) => (Number.isFinite(Number(n)) ? `${money(n, digits)
 const nameOf = (b, lang) => (lang === 'ar' ? b.branchNameAr || b.nameAr : b.branchNameEn || b.nameEn) || b.branchId
 
 /** What the tool layer needs; the provider hands it over, nothing else is reachable. */
-export function makeToolDeps({ branches, visible, pnlFor, companyFor, periods, entries, budgets, runs, taxPositions, currency = 'EGP' }) {
+export function makeToolDeps({ branches, visible, pnlFor, companyFor, periods, entries, budgets, runs, taxPositions, metrics = [], currency = 'EGP' }) {
   const canSee = (branchId) => !visible || visible.includes(branchId)
   const branchRows = (period) =>
     (branches || [])
@@ -30,7 +30,7 @@ export function makeToolDeps({ branches, visible, pnlFor, companyFor, periods, e
         const pnl = pnlFor(b.id, period) || {}
         return { ...pnl, branchId: b.id, nameEn: b.nameEn, nameAr: b.nameAr, code: b.code, govEn: b.govEn, govAr: b.govAr }
       })
-  return { branches: branches || [], canSee, branchRows, pnlFor, companyFor, periods: periods || [], entries: entries || [], budgets: budgets || [], runs: runs || [], taxPositions: taxPositions || [], currency }
+  return { branches: branches || [], canSee, branchRows, pnlFor, companyFor, periods: periods || [], entries: entries || [], budgets: budgets || [], runs: runs || [], taxPositions: taxPositions || [], metrics: metrics || [], currency }
 }
 
 /** A branch named in a question, in either language, by code or by governorate. */
@@ -235,6 +235,23 @@ export function buildTools(deps) {
         { state: 'scenario', refs: [{ labelEn: 'Expense and profit analysis', labelAr: 'تحليل المصروفات والربح', href: '/cost/analysis' }] })
     },
 
+    get_revenue_vs_collections({ period, branchId = null }) {
+      if (branchId && !deps.canSee(branchId)) return refuse('get_revenue_vs_collections', 'scope', { period })
+      const rows = (deps.metrics || []).filter((m) => m.month === period && (!branchId || m.branchId === branchId) && deps.canSee(m.branchId))
+      if (!rows.length) return refuse('get_revenue_vs_collections', 'noData', { period })
+      const num = (v) => (v == null || v === '' ? null : Number(v))
+      const sum = (k) => rows.reduce((a, r) => a + (num(r[k]) || 0), 0)
+      const revenue = sum('revenue')
+      const collected = rows.some((r) => num(r.collected) != null) ? sum('collected') : null
+      const disbursed = rows.some((r) => num(r.disbursed) != null) ? sum('disbursed') : null
+      const portfolio = rows.some((r) => num(r.portfolio) != null) ? sum('portfolio') : null
+      return ok('get_revenue_vs_collections', period, 'PVM reported monthly figures',
+        { revenue, collected, disbursed, portfolio },
+        `Recognised revenue for ${period} is ${money(revenue)} ${cur}. Cash collected was ${collected == null ? 'not recorded' : `${money(collected)} ${cur}`} and disbursed ${disbursed == null ? 'not recorded' : `${money(disbursed)} ${cur}`}; neither is revenue, and the loan principal lent out is not a sale.`,
+        `الإيراد المعترف به في ${period} هو ${money(revenue)} ${cur}. التحصيلات النقدية ${collected == null ? 'غير مسجلة' : `${money(collected)} ${cur}`} والمنصرف ${disbursed == null ? 'غير مسجل' : `${money(disbursed)} ${cur}`}؛ ولا واحد منهما إيراد، وأصل القرض المصروف ليس بيعًا.`,
+        { state: state(deps, period), refs: [{ labelEn: 'Branch profitability', labelAr: 'ربحية الفرع', href: '/cost/branch' }] })
+    },
+
     get_available_metrics({ period }) {
       const rows = deps.branchRows(period).filter((r) => r.netRevenue != null)
       if (!rows.length) return refuse('get_available_metrics', 'noData', { period })
@@ -250,5 +267,5 @@ export function buildTools(deps) {
 export const TOOL_NAMES = [
   'get_company_profit', 'get_branch_profit', 'get_expense_breakdown', 'get_top_branches', 'get_loss_making_branches',
   'compare_branches', 'compare_periods', 'get_budget_vs_actual', 'get_unallocated_expenses', 'get_financial_periods',
-  'get_data_quality_status', 'scenario_expense_cut', 'scenario_revenue_growth', 'get_available_metrics',
+  'get_data_quality_status', 'scenario_expense_cut', 'scenario_revenue_growth', 'get_available_metrics', 'get_revenue_vs_collections',
 ]
