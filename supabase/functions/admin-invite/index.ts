@@ -395,6 +395,22 @@ Deno.serve(async (req)=>{
   // ── create + deliver ───────────────────────────────────────────────────
   const email = String(body?.email || '').trim().toLowerCase();
   const roleId = String(body?.roleId || 'analyst');
+  // The role must exist in this company. The screen checks it, but the screen is
+  // not the boundary: a caller that skips it would otherwise create an account
+  // that can sign in and do nothing. The invitation guard in the database is the
+  // second line; this is the one that answers with a clear reason.
+  {
+    const { data: roleRows } = await svc
+      .from('records')
+      .select('doc_id, data')
+      .eq('tenant_id', tenantId)
+      .eq('collection', 'governance_roles');
+    const known = (roleRows || []).some((r: any) => {
+      const id = r?.data?.data?.id ?? r?.doc_id;
+      return String(id) === roleId;
+    });
+    if (!known) return reply({ error: 'UNKNOWN_ROLE', roleId }, 400);
+  }
   const scopeType = String(body?.scopeType || 'tenant');
   const scopeId = body?.scopeId ? String(body.scopeId) : null;
   const fullName = String(body?.name || email.split('@')[0]);
