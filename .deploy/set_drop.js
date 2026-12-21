@@ -1,0 +1,1 @@
+const sql="drop trigger if exists invitation_role_guard on public.records;";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

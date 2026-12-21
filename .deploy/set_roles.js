@@ -1,0 +1,1 @@
+const sql="select 'BEGINMARK'||coalesce(string_agg(c||' -> '||n::text||' rows', E'\\n'),'')||'ENDMARK' as p from (select collection||' @ '||tenant_id as c, count(*) n from public.records where collection in ('governance_roles','governance_users','membership_invitations') group by 1) x;";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

@@ -1,0 +1,1 @@
+const sql="select 'BEGINMARK'||coalesce(string_agg(c||' ('||n||')', ', ' order by c),'')||'ENDMARK' as p from (select collection c, count(*)::text n from public.records group by 1) x;";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';
