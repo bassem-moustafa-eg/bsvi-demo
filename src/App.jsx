@@ -91,6 +91,7 @@ import CostExpenses from './pages/cost/Expenses'
 import CostBranchProfit from './pages/cost/BranchProfit'
 import CostCompanyProfit from './pages/cost/CompanyProfit'
 import CostAllocation from './pages/cost/Allocation'
+import CostAnalysis from './pages/cost/CostAnalysis'
 
 import SetPassword from './pages/SetPassword'
 
@@ -197,6 +198,7 @@ function Workspace() {
                     <Route path="cost/branch" element={<CostBranchProfit />} />
                     <Route path="cost/company" element={<CostCompanyProfit />} />
                     <Route path="cost/allocation" element={<CostAllocation />} />
+                    <Route path="cost/analysis" element={<CostAnalysis />} />
                     <Route path="about" element={<About />} />
                     <Route path="platform" element={<Platform />} />
                     <Route path="*" element={<ModulePage />} />

@@ -13,6 +13,7 @@ export const costNav = {
     'nav.costBranch': 'Branch profitability',
     'nav.costCompany': 'Company profitability',
     'nav.costAllocation': 'Cost allocation',
+    'nav.costAnalysis': 'Expense & profit analysis',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
@@ -21,6 +22,7 @@ export const costNav = {
     'nav.costBranch': 'ربحية الفرع',
     'nav.costCompany': 'ربحية الشركة',
     'nav.costAllocation': 'توزيع التكاليف',
+    'nav.costAnalysis': 'تحليل المصروفات والربح',
   },
 }
 
