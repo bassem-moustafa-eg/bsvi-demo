@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core'
+import { readFileSync } from 'node:fs'
+const PASS = readFileSync('/home/sandbox/.vault/pvm-demo-qa-entry-pvm-demo-b356fd/password','utf8').trim()
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']})
+const p = await b.newPage(); await p.setViewport({width:1400,height:950})
+await p.goto('http://127.0.0.1:4211/', {waitUntil:'load'})
+await p.evaluate(()=>{localStorage.setItem('pvm.lang','en');localStorage.setItem('pvm.sector','lending')})
+await p.reload({waitUntil:'load'})
+await p.waitForSelector('input[type=email]',{timeout:20000})
+await p.type('input[type=email]','qa.entry@pvm.demo',{delay:4})
+await p.type('input[type=password]',PASS,{delay:4})
+await p.click('button[type=submit]')
+await new Promise(r=>setTimeout(r,9000))
+console.log(await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,300)))
+await b.close()

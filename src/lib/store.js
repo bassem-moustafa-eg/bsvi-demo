@@ -140,8 +140,15 @@ function withSave(row, promise) {
   return row
 }
 
-/** Resolve the real outcome of a row this module returned. */
-export async function saveOutcome(row) {
+/**
+ * Resolve the real outcome of a row this module returned.
+ *
+ * db.* wraps these in async helpers, so the caller may hold a promise for the
+ * row rather than the row itself: accept both, or a real failure would read as
+ * "nothing to wait for".
+ */
+export async function saveOutcome(rowOrPromise) {
+  const row = await rowOrPromise
   const promise = row && row.__save
   if (!promise) return { ok: true, skipped: true }
   return promise
