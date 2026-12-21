@@ -246,15 +246,33 @@ export async function backendUpsert(collection, docId, payload, scope = {}) {
   return first
 }
 
+/**
+ * Delete one document.
+ *
+ * A delete that matches no row comes back without an error, so "no error" is
+ * not proof that anything was removed: the row may be another company's, or
+ * out of this member's scope, and row-level security simply matched nothing.
+ * The caller is told what actually happened, and a delete that changed nothing
+ * is a failure rather than a quiet success.
+ */
 export async function backendDelete(collection, docId) {
   if (!supabase) throw new Error('NO_BACKEND')
   const tenantId = await backendTenantId()
   const ids = [`${collection}:${docId}`]
   if (tenantId) ids.push(qualifiedId(collection, tenantId, docId))
+  let lastError = null
   for (const id of ids) {
-    const { error } = await supabase.from('records').delete().eq('id', id)
-    if (!error) return
+    const { data, error } = await supabase.from('records').delete().eq('id', id).select('id')
+    if (error) {
+      lastError = error
+      continue
+    }
+    if (Array.isArray(data) && data.length) return { deleted: true, id }
   }
+  if (lastError) throw lastError
+  const err = new Error('DELETE_AFFECTED_NO_ROW')
+  err.code = 'NO_ROW'
+  throw err
 }
 
 /**

@@ -444,12 +444,17 @@ export function budgetFigure(line, revisions, entries) {
       .reduce((s, r) => s + Number(r.amount || 0), 0),
   )
   const totalBudget = round2(original + approvedRevisions)
+  // A reversal is its own document carrying a positive amount, linked to the
+  // original through `reversalOf`. The original leaves the actuals by its status;
+  // the reversal must leave them too, or reversing an expense would remove the
+  // original and add an identical phantom one, leaving the budget untouched.
   const matching = (entries || []).filter(
     (e) =>
       e.period === line.period &&
       e.branchId === line.branchId &&
       e.category === line.category &&
       e.type === 'expense' &&
+      !e.reversalOf &&
       e.status !== 'reversed' &&
       e.status !== 'cancelled' &&
       e.status !== 'rejected',
@@ -457,8 +462,6 @@ export function budgetFigure(line, revisions, entries) {
   const pending = round2(matching.filter((e) => countsAsPending(e.status)).reduce((s, e) => s + Number(e.reportingAmount || e.grossAmount || 0), 0))
   const actual = round2(matching.filter((e) => countsAsActual(e.status)).reduce((s, e) => s + Number(e.reportingAmount || e.grossAmount || 0), 0))
 
-  // A reversed original leaves `posted`, and its linked reversal offset is also
-  // excluded from actuals — so the reversal is never counted twice.
   const netActual = actual
   const available = round2(totalBudget - netActual)
   const variance = round2(totalBudget - netActual)

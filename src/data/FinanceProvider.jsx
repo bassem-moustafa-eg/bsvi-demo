@@ -46,6 +46,35 @@ export const COLLECTIONS = {
  */
 const DEMO_WRITE = { visibleTo: 'public', writableBy: 'anyone' }
 
+/**
+ * The database function's action names. The screen says "accept" because that
+ * is the reviewer's word for it; the function calls the same step "review".
+ */
+const DB_ACTION = { accept: 'review' }
+
+/**
+ * What the database refuses, and the message the screen shows for it. The
+ * function refuses by name; mapping it here keeps the reason the person sees
+ * truthful instead of a generic write failure.
+ */
+const DECISION_REFUSAL = {
+  NO_SESSION: 'identity',
+  SELF_REVIEW_FORBIDDEN: 'own',
+  SELF_APPROVAL_FORBIDDEN: 'own',
+  REVIEWER_CANNOT_APPROVE: 'own',
+  SELF_POST_FORBIDDEN: 'own',
+  SELF_REVERSAL_FORBIDDEN: 'own',
+  ONLY_AUTHOR_CAN_SUBMIT: 'makerOnly',
+  ONLY_AUTHOR_CAN_CANCEL: 'makerOnly',
+  REASON_REQUIRED: 'note',
+  WRONG_STATE: 'state',
+  READ_ONLY_MEMBER: 'perm',
+  NOT_MEMBER: 'identity',
+  WRONG_TENANT: 'scope',
+  ENTRY_NOT_FOUND: 'missing',
+  UNKNOWN_ACTION: 'unknown',
+}
+
 export const DEFAULT_SETTINGS = {
   id: 'main',
   referenceCurrency: REFERENCE_CURRENCY,
@@ -292,6 +321,15 @@ export function FinanceProvider({ children }) {
 
   // ── workflow ─────────────────────────────────────────────
 
+  /**
+   * Every decision goes through the database function.
+   *
+   * The client used to write the new status itself and let a trigger refuse it,
+   * so submit, return, reject, post and reverse all failed while approve — the
+   * one action that called the function — worked. The database owns the state
+   * machine, the separation-of-duties checks and the history; the screen only
+   * asks and then reads back what the server actually wrote.
+   */
   const decide = useCallback(
     async (entry, actionId, note) => {
       if (!entry || !me) return refuse('identity')
@@ -299,7 +337,7 @@ export function FinanceProvider({ children }) {
       if (!transition) return refuse('unknown')
       if (!transition.from.includes(entry.status)) return refuse('state')
       if (!can(transition.perm)) return refuse('perm', { perm: transition.perm })
-      if (transition.makerOnly && entry.createdBy !== me.id) return refuse('maker')
+      if (transition.makerOnly && entry.createdBy !== me.id) return refuse('makerOnly')
       if (transition.notMaker && entry.createdBy === me.id) return refuse('own')
       if (transition.note === 'required' && !String(note || '').trim()) return refuse('note')
 
@@ -311,132 +349,51 @@ export function FinanceProvider({ children }) {
 
       setBusy(true)
       try {
-        // Approval is the point where money moves, so it happens in Postgres:
-        // the database runs the checks, refuses on any failure, signs the
-        // attestation and stores it. Nothing here can approve around that.
-        let attestation = null
-        if (actionId === 'approve') {
-          const { data: rpcData, error: rpcErr } = await supabase.rpc('finance_transition', {
-            p_id: entry.__rid || `financial_entries:${entry.id}`,
-            p_action: 'approve',
-            p_reason: String(note || '') || null,
-          })
-          if (rpcErr) {
-            const message = String(rpcErr.message || '')
-            setBusy(false)
-            if (message.startsWith('ATTESTATION_FAILED')) {
-              return {
-                ok: false,
-                error: { code: 'attestationFailed', vars: { checks: message.split(':').slice(1).join(':') } },
-              }
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('finance_transition', {
+          p_id: entry.__rid || `financial_entries:${entry.id}`,
+          p_action: DB_ACTION[actionId] || actionId,
+          p_reason: String(note || '') || null,
+        })
+        if (rpcErr) {
+          const message = String(rpcErr.message || '')
+          if (message.startsWith('ATTESTATION_FAILED')) {
+            return {
+              ok: false,
+              error: { code: 'attestationFailed', vars: { checks: message.split(':').slice(1).join(':') } },
             }
-            if (message.startsWith('ATTESTATION_ENGINE_ERROR')) {
-              return { ok: false, error: { code: 'attestationEngine' } }
-            }
-            return { ok: false, error: { code: 'write', message } }
           }
-          attestation = {
-            id: rpcData?.attestationId,
-            signature: rpcData?.signature,
-            checks: rpcData?.checks || [],
+          if (message.startsWith('ATTESTATION_ENGINE_ERROR')) {
+            return { ok: false, error: { code: 'attestationEngine' } }
           }
-          // The database has already written the decision, its history and the
-          // attestation. Writing a second copy from here would duplicate the
-          // history and could overwrite the status the checks decided.
+          const named = Object.keys(DECISION_REFUSAL).find((k) => message.startsWith(k))
+          if (named) return { ok: false, error: { code: DECISION_REFUSAL[named], message } }
+          return { ok: false, error: { code: 'write', message } }
+        }
+
+        // The database wrote the decision, the history, the attestation and any
+        // linked reversal. Reading its rows back is what puts them on screen.
+        try {
           hydrate(await backendRecords())
-          setBusy(false)
-          return {
-            ok: true,
-            attestation,
-            partial: Boolean(rpcData?.partial),
-            approvalsRecorded: rpcData?.approvalsRecorded,
-            approvalsRequired: rpcData?.approvalsRequired,
-          }
+        } catch {
+          /* the next sign-in or refetch brings the server's copy */
         }
-        const now = new Date().toISOString()
-        const actor = { by: me.id, byNameEn: me.nameEn || '', byNameAr: me.nameAr || '', at: now, note: note || '' }
-        const history = [
-          ...(entry.history || []),
-          { action: actionId, to: transition.to, by: me.id, byNameEn: me.nameEn || '', byNameAr: me.nameAr || '', at: now, note: note || '' },
-        ]
-        const patch = { status: transition.to, updatedAt: now, history, version: (entry.version || 1) + 1 }
-
-        if (actionId === 'submit') {
-          patch.submittedAt = now
-          patch.submittedBy = me.id
-        }
-        if (actionId === 'accept') {
-          patch.reviewedAt = now
-          patch.reviewedBy = me.id
-          patch.reviewedByNameEn = me.nameEn || ''
-          patch.reviewedByNameAr = me.nameAr || ''
-          patch.reviewNote = note || ''
-        }
-        if (actionId === 'approve') {
-          const approvals = [...(entry.approvals || []), { ...actor, decision: 'approved' }]
-          patch.approvals = approvals
-          patch.approvedAt = now
-          patch.approvedBy = me.id
-          patch.approvedByNameEn = me.nameEn || ''
-          patch.approvedByNameAr = me.nameAr || ''
-          const needed = policy ? Number(policy.approvalsRequired) || 1 : 1
-          if (approvals.length < needed) {
-            patch.status = 'pending_approval'
-            patch.awaitingAdditional = true
-          } else {
-            patch.awaitingAdditional = false
-          }
-        }
-        if (actionId === 'return' || actionId === 'reject') patch.decisionNote = note || ''
-        if (actionId === 'post') patch.postedAt = now
-        if (attestation) patch.attestation = attestation
-
-        const moved = await saveOutcome(db.updateShared(COLLECTIONS.entries, entry.id, patch))
-        if (!moved.ok) return unsaved(moved.reason)
-
-        // Reversal: a linked offsetting record. The original is never rewritten.
-        if (actionId === 'reverse') {
-          const revId = `fe-${Date.now().toString(36)}-rev`
-          const revRef = `${entry.ref}-R`
-          const reversal = await saveOutcome(await db.insertShared(
-            COLLECTIONS.entries,
-            {
-              ...entry,
-              id: revId,
-              ref: revRef,
-              status: 'posted',
-              reversalOf: entry.id,
-              reversalOfRef: entry.ref,
-              reversalReason: note || '',
-              approvals: [],
-              history: [{ action: 'reversal', to: 'posted', by: me.id, byNameEn: me.nameEn || '', byNameAr: me.nameAr || '', at: now, note: note || '' }],
-              createdBy: me.id,
-              createdByNameEn: me.nameEn || '',
-              createdByNameAr: me.nameAr || '',
-              createdAt: now,
-              updatedAt: now,
-              postedAt: now,
-              version: 1,
-            },
-            revId,
-            DEMO_WRITE,
-          ))
-          if (!reversal.ok) return unsaved(reversal.reason)
-          await audit('finance.entry_reversed', 'financial_entry', entry.id, `reversal ${revRef} linked`)
-        }
-
-        await audit(`finance.${actionId}`, 'financial_entry', entry.id, `${entry.ref}: ${entry.status} → ${patch.status}${note ? ` · ${note}` : ''}`)
-        if (attestation) {
-          // Re-read the server's own rows so the signed attestation the database
-          // stored is what the screen shows, not a copy made here.
-          try {
-            hydrate(await backendRecords())
-          } catch {
-            /* the local copy stays until the next sign-in */
-          }
-        }
+        await audit(
+          `finance.${actionId}`,
+          'financial_entry',
+          entry.id,
+          `${entry.ref}: ${rpcData?.fromStatus || entry.status} → ${rpcData?.status || transition.to}${note ? ` · ${note}` : ''}`,
+        )
         entriesQ.refetch?.()
-        return { ok: true, status: patch.status, attestation }
+        return {
+          ok: true,
+          status: rpcData?.status || transition.to,
+          attestation: rpcData?.attestationId
+            ? { id: rpcData.attestationId, signature: rpcData.signature, checks: rpcData.checks || [] }
+            : null,
+          partial: Boolean(rpcData?.partial),
+          approvalsRecorded: rpcData?.approvalsRecorded,
+          approvalsRequired: rpcData?.approvalsRequired,
+        }
       } catch (err) {
         return { ok: false, error: { code: 'write', message: err.message } }
       } finally {
@@ -479,7 +436,8 @@ export function FinanceProvider({ children }) {
             { by: me.id, byNameEn: me.nameEn || '', byNameAr: me.nameAr || '', at: now, decision: 'approved' },
           ]
         }
-        await db.updateShared(COLLECTIONS.operational, entry.id, patch)
+        const moved = await saveOutcome(db.updateShared(COLLECTIONS.operational, entry.id, patch))
+        if (!moved.ok) return unsaved(moved.reason)
         await audit(`operations.${actionId}`, 'operational_entry', entry.id, `${entry.ref}: ${entry.status} → ${patch.status}`)
         opsQ.refetch?.()
         return { ok: true, status: patch.status }
@@ -509,7 +467,8 @@ export function FinanceProvider({ children }) {
           updatedBy: me?.id || '',
           updatedByNameEn: me?.nameEn || '',
         }
-        await db.insertShared(COLLECTIONS.budgets, row, id, DEMO_WRITE)
+        const saved = await saveOutcome(db.insertShared(COLLECTIONS.budgets, row, id, DEMO_WRITE))
+        if (!saved.ok) return unsaved(saved.reason)
         await audit('finance.budget_line_saved', 'budget_line', id, `${row.period} ${row.branchId} ${row.category}: ${row.amount}`)
         budgetsQ.refetch?.()
         return { ok: true, id }
@@ -528,7 +487,7 @@ export function FinanceProvider({ children }) {
       setBusy(true)
       try {
         const id = `br-${Date.now().toString(36)}`
-        await db.insertShared(
+        const saved = await saveOutcome(await db.insertShared(
           COLLECTIONS.revisions,
           {
             id,
@@ -543,7 +502,8 @@ export function FinanceProvider({ children }) {
           },
           id,
           DEMO_WRITE,
-        )
+        ))
+        if (!saved.ok) return unsaved(saved.reason)
         await audit('finance.budget_revision_requested', 'budget_line', budgetLineId, `${round2(amount)} requested`)
         revisionsQ.refetch?.()
         return { ok: true, id }
@@ -561,11 +521,12 @@ export function FinanceProvider({ children }) {
       if (!can('financial.approve')) return refuse('perm', { perm: 'financial.approve' })
       setBusy(true)
       try {
-        await db.updateShared(COLLECTIONS.revisions, revision.id, {
+        const moved = await saveOutcome(db.updateShared(COLLECTIONS.revisions, revision.id, {
           status: 'approved',
           approvedAt: new Date().toISOString(),
           approvedBy: me?.id || '',
-        })
+        }))
+        if (!moved.ok) return unsaved(moved.reason)
         await audit('finance.budget_revision_approved', 'budget_line', revision.budgetLineId, `${revision.amount} approved`)
         revisionsQ.refetch?.()
         return { ok: true }
@@ -583,7 +544,8 @@ export function FinanceProvider({ children }) {
       if (!can('configuration.edit')) return refuse('perm', { perm: 'configuration.edit' })
       setBusy(true)
       try {
-        await db.insertShared(COLLECTIONS.policies, { ...rule, updatedAt: new Date().toISOString() }, rule.id, DEMO_WRITE)
+        const saved = await saveOutcome(db.insertShared(COLLECTIONS.policies, { ...rule, updatedAt: new Date().toISOString() }, rule.id, DEMO_WRITE))
+        if (!saved.ok) return unsaved(saved.reason)
         await audit('finance.policy_updated', 'approval_policy', rule.id, `band ${rule.minAmount}-${rule.maxAmount}, approvals ${rule.approvalsRequired}`)
         policiesQ.refetch?.()
         return { ok: true }
@@ -601,7 +563,8 @@ export function FinanceProvider({ children }) {
       if (!can('configuration.edit')) return refuse('perm', { perm: 'configuration.edit' })
       setBusy(true)
       try {
-        await db.insertShared(COLLECTIONS.settings, { ...DEFAULT_SETTINGS, ...settings, ...patch, id: 'main' }, 'main', DEMO_WRITE)
+        const saved = await saveOutcome(db.insertShared(COLLECTIONS.settings, { ...DEFAULT_SETTINGS, ...settings, ...patch, id: 'main' }, 'main', DEMO_WRITE))
+        if (!saved.ok) return unsaved(saved.reason)
         await audit('finance.settings_updated', 'finance_settings', 'main', Object.keys(patch).join(', '))
         settingsQ.refetch?.()
         return { ok: true }
@@ -625,6 +588,7 @@ export function FinanceProvider({ children }) {
         const now = new Date().toISOString()
         let seq = entries.length
         const written = []
+        let failed = 0
         for (const draft of rows) {
           if (!inScope(draft.branchId)) continue
           seq += 1
@@ -647,12 +611,16 @@ export function FinanceProvider({ children }) {
             reportingAmount: reportingAmount(draft),
             demo: true,
           }
-          await db.insertShared(COLLECTIONS.entries, row, id, DEMO_WRITE)
-          written.push(row)
+          const saved = await saveOutcome(db.insertShared(COLLECTIONS.entries, row, id, DEMO_WRITE))
+          if (saved.ok) written.push(row)
+          else failed += 1
         }
-        await audit('finance.import', 'financial_entry', '', `${written.length} drafts imported`)
+        await audit('finance.import', 'financial_entry', '', `${written.length} drafts imported, ${failed} refused`)
         entriesQ.refetch?.()
-        return { ok: true, count: written.length }
+        if (!written.length) return { ok: false, error: { code: 'notSaved', vars: { reason: 'unknown' } } }
+        // A partial import is reported as a partial import: the count is what
+        // the server accepted, not what the file contained.
+        return { ok: true, count: written.length, failed }
       } catch (err) {
         return { ok: false, error: { code: 'write', message: err.message } }
       } finally {
