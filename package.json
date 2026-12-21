@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "seed": "node scripts/build-seed.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check:routes": "node scripts/check-routes.mjs"
+    "check:routes": "node scripts/check-routes.mjs",
+    "check:locale": "node scripts/check-locale.mjs",
+    "check:saves": "node scripts/check-saves.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
