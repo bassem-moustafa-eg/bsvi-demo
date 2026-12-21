@@ -4,6 +4,8 @@ import { Info } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { NoAccess, Notice, Select } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -30,7 +32,7 @@ const STAGES = [
 ]
 
 export default function BranchProfit() {
-  const { pick, fmt } = useLocale()
+  const { pick, fmt, lang } = useLocale()
   const c = useCostCopy()
   const { branches, month } = useData()
   const { can, visibleBranchIds } = useGovernance()
@@ -43,6 +45,7 @@ export default function BranchProfit() {
   )
   const [branchId, setBranchId] = useState('')
   const [period, setPeriod] = useState(month)
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   const activeBranch = branchId || (scopeBranches[0] && scopeBranches[0].id) || ''
   const pnl = useMemo(() => (activeBranch && period ? pnlFor(activeBranch, period) : null), [activeBranch, period, pnlFor])
@@ -70,6 +73,33 @@ export default function BranchProfit() {
             ))}
           </Select>
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!pnl || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport(
+                  'branch',
+                  {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    branchNameEn: branch ? branch.nameEn : '',
+                    branchNameAr: branch ? branch.nameAr : '',
+                    pnl,
+                    state: pnl && pnl.grossRevenue == null ? 'none' : pnl && pnl.missing && pnl.missing.length ? 'incomplete' : 'complete',
+                  },
+                  lang,
+                )
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
         </div>
       </PageIntro>
 

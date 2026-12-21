@@ -64,8 +64,7 @@ export function branchReport(ctx) {
         kind: 'table',
         title: L('Statement, stage by stage', 'القائمة مرحلة بمرحلة'),
         columns: [
-          { key: 'label', label: L('Stage', 'المرحلة'), width: 2.4 },
-          { key: 'labelAr', label: L('Stage in Arabic', 'المرحلة بالعربية'), width: 2.4 },
+          { key: ctx.lang === 'ar' ? 'labelAr' : 'label', label: L('Stage', 'المرحلة'), width: 3 },
           { key: 'value', label: L('Amount', 'المبلغ'), width: 1.4, type: 'money', align: 'right' },
         ],
         rows,
