@@ -13,3 +13,4 @@ credentials.local.md
 .env.local
 .env.production
 .env.*.local
+.deploy/

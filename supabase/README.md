@@ -55,3 +55,25 @@ The next batch writes their output into `schema/002_policies.sql` and
 3. Apply it to the live project and verify the effect with a query that proves
    it — not by reading the migration back.
 4. Record in the migration what was wrong before it.
+
+## Edge functions
+
+The function source lives here now, pulled from the project with the Supabase CLI:
+
+```
+supabase functions download <name> --project-ref ckdiiqlbdqdvpzvexzah
+supabase functions deploy <name> --project-ref ckdiiqlbdqdvpzvexzah --no-verify-jwt --yes
+```
+
+`--no-verify-jwt` is how these are deployed today: each function checks the
+caller itself (a real user JWT, a link token or the demo switch) rather than
+relying on the platform gate. Keep it that way unless the function is changed to
+expect the platform's own check.
+
+Authentication is a scoped Supabase access token: Edge Functions, read and write,
+this project only, held in the vault and never in the repository. Nothing else is
+granted to it — it cannot touch the database, auth or billing.
+
+The deploy was proved on 21 December 2026 by redeploying `guest-link` unchanged
+and confirming the function still answers (`LINK_INVALID` for an unknown token,
+the demo guest still mints).
