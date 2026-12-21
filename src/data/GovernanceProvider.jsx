@@ -45,7 +45,10 @@ export function GovernanceProvider({ children }) {
   const usersQ = useLiveShared('governance_users', { order: 'nameEn' })
   const rolesQ = useLiveShared('governance_roles', { order: 'nameEn' })
   const reviewsQ = useLiveShared('access_reviews', { order: '-period' })
-  const auditQ = useLiveShared('audit_events', { order: '-ts', limit: 250 })
+  // The audit trail is the record of what happened, so the whole trail is
+  // loaded. Screens page what they draw and say so; nothing is cut off at the
+  // query, where a reader could not tell that anything was missing.
+  const auditQ = useLiveShared('audit_events', { order: '-ts', limit: 0 })
   const settingsQ = useLiveShared('governance_settings')
   const exceptionsQ = useLiveShared('permission_exceptions', { order: '-createdAt' })
   const staffQ = useLiveShared('platform_staff')

@@ -14,7 +14,7 @@ export default function FinanceAudit() {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('all')
 
-  const events = useMemo(() => {
+  const matched = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (audit || [])
       .filter((e) => String(e.action || '').startsWith('finance.') || String(e.action || '').startsWith('operations.'))
@@ -24,8 +24,12 @@ export default function FinanceAudit() {
         return [e.action, e.resourceId, e.detail, e.actorEn, e.actorAr].filter(Boolean).some((v) => String(v).toLowerCase().includes(q))
       })
       .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
-      .slice(0, 200)
   }, [audit, kind, query])
+
+  // The table draws at most AUDIT_ROWS; when it is showing a part it says so,
+  // so a reader never mistakes a page of the trail for the whole trail.
+  const AUDIT_ROWS = 200
+  const events = matched.slice(0, AUDIT_ROWS)
 
   if (!can('financial.view') && !can('governance.audit')) {
     return <NoAccess title={t('fc.noPermTitle')} hint={t('fc.noPermHint')} />
@@ -98,6 +102,9 @@ export default function FinanceAudit() {
                 ))}
               </tbody>
             </table>
+            {matched.length > AUDIT_ROWS && (
+              <p className="px-3 py-2 text-[11px] text-[var(--muted)]">{t('fc.audShowing', { shown: AUDIT_ROWS, n: matched.length })}</p>
+            )}
           </div>
         )}
       </Panel>

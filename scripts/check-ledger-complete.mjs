@@ -19,8 +19,26 @@ const ledger = readFileSync(resolve(root, 'src/pages/Ledger.jsx'), 'utf8')
 const checks = []
 const check = (name, ok, detail = '') => checks.push({ name, ok, detail })
 
-const entriesLine = (provider.match(/const entriesQ = useLiveShared\(COLLECTIONS\.entries,[^)]*\)/) || [''])[0]
-check('the financial entries load without a row cap', /limit:\s*0/.test(entriesLine), entriesLine)
+const line = (name) => (provider.match(new RegExp('const ' + name + ' = useLiveShared\\([^)]*\\)')) || [''])[0]
+for (const [name, label] of [
+  ['entriesQ', 'financial entries'],
+  ['opsQ', 'operational entries'],
+]) {
+  const l = line(name)
+  check(`the ${label} load without a row cap`, /limit:\s*0/.test(l), l)
+}
+
+const governance = readFileSync(resolve(root, 'src/data/GovernanceProvider.jsx'), 'utf8')
+const auditLine = (governance.match(/const auditQ = useLiveShared\([^)]*\)/) || [''])[0]
+check('the audit trail loads without a row cap', /limit:\s*0/.test(auditLine), auditLine)
+
+const auditPage = readFileSync(resolve(root, 'src/pages/FinanceAudit.jsx'), 'utf8')
+const auditBound = auditPage.match(/const AUDIT_ROWS = (\d+)/)
+check('the audit table is bounded', Boolean(auditBound), 'no AUDIT_ROWS found')
+check('the audit page says when it shows only a part', /fc\.audShowing/.test(auditPage), 'no disclosure line')
+if (auditBound) {
+  check('the audit disclosure uses the table bound', auditPage.includes('shown: AUDIT_ROWS'), 'disclosure bound differs')
+}
 
 // Whatever the table renders, it must say when it is showing a part.
 const sliceMatch = ledger.match(/rows\.slice\(0,\s*(\d+)\)/)

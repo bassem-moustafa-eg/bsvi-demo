@@ -96,7 +96,9 @@ export function FinanceProvider({ children }) {
   // wrong for anyone whose ledger had grown past it. The list screens page
   // what they render, so a large ledger stays fast without hiding records.
   const entriesQ = useLiveShared(COLLECTIONS.entries, { order: '-createdAt', limit: 0 })
-  const opsQ = useLiveShared(COLLECTIONS.operational, { order: '-createdAt', limit: 200 })
+  // Operational records are loaded in full for the same reason as the ledger:
+  // they are read as the record of what a branch did, not a sample of it.
+  const opsQ = useLiveShared(COLLECTIONS.operational, { order: '-createdAt', limit: 0 })
   const budgetsQ = useLiveShared(COLLECTIONS.budgets, { order: 'period', limit: 400 })
   const revisionsQ = useLiveShared(COLLECTIONS.revisions, { order: '-createdAt', limit: 300 })
   const policiesQ = useLiveShared(COLLECTIONS.policies)
