@@ -13,12 +13,13 @@
     "check:locale": "node scripts/check-locale.mjs",
     "check:saves": "node scripts/check-saves.mjs",
     "check:claims": "node scripts/check-claims.mjs",
-    "test": "node scripts/test-finance.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs && node scripts/check-ledger-complete.mjs",
+    "test": "node scripts/test-finance.mjs && node scripts/test-cost.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs && node scripts/check-ledger-complete.mjs",
     "check:saves-anywhere": "node scripts/check-saves-anywhere.mjs",
     "check:ledger": "node scripts/check-ledger-complete.mjs",
     "check:restore": "node scripts/check-restore-offline.mjs",
     "check:render": "node scripts/check-routes-render.mjs",
-    "publish": "node scripts/publish.mjs"
+    "publish": "node scripts/publish.mjs",
+    "check:cost": "node scripts/test-cost.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
