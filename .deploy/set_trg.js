@@ -1,0 +1,1 @@
+const sql="select 'BEGINMARK'||coalesce(string_agg(tgname||' enabled='||tgenabled::text, ', '),'none')||'ENDMARK' as p from pg_trigger where not tgisinternal and tgname in ('role_document_guard','invitation_role_guard','audit_no_change','finance_guard','finance_stamp_author');";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

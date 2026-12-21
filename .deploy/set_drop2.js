@@ -1,0 +1,1 @@
+const sql="drop trigger if exists invitation_role_guard on public.records; select 'BEGINMARK'||coalesce(string_agg(tgname, ', '),'none')||'ENDMARK' as p from pg_trigger where not tgisinternal and tgname like '%guard%';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

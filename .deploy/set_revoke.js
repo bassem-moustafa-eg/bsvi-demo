@@ -1,0 +1,1 @@
+const sql="update public.guest_links set revoked = true, revoked_at = now() where id = 'gl-qa-live';\nselect 'BEGINMARK'||coalesce(string_agg(id||' revoked='||revoked::text, ' | ' order by id),'none')||'ENDMARK' as p from public.guest_links where id like 'gl-qa-%';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';
