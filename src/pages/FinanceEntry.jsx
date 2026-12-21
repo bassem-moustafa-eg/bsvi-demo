@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Paperclip, Plus, Save, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { Badge, Card, Empty, PageIntro, Panel } from '../components/Ui'
@@ -144,8 +144,13 @@ export default function FinanceEntry() {
 
   const submissionReady = validation.errors.length === 0
 
+  // One id for this draft, decided once: a retry after a failed or timed-out
+  // save writes the same document again instead of creating a second record.
+  const clientId = useRef(`fe-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`)
+
   const compose = () => ({
     ...draft,
+    clientId: draft.id ? undefined : clientId.current,
     netAmount: round2(draft.netAmount),
     taxAmount: round2(draft.taxAmount || 0),
     grossAmount: round2(draft.grossAmount),

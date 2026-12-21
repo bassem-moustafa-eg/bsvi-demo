@@ -25,7 +25,7 @@ const EMAIL = process.env.PVM_EMAIL || ''
 const PASS_FILE = process.env.PVM_PASS_FILE || ''
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const SUPABASE_HOST = 'ckdiiqlbdqdvpzvexzah.supabase.co'
-const MARKER = `QA save integrity ${new Date().toISOString().slice(0, 19)}`
+const MARKER = `QA-SAVE-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}`
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -126,7 +126,11 @@ const main = async () => {
     const clicked = await fillDraft(page, MARKER)
     if (!clicked) failures.push('save-draft button not found')
 
-    await page.waitForSelector('[data-testid=save-status]', { timeout: 30000 }).catch(() => {})
+    // The finance form reports the failure in place; other screens use the bar.
+    await page.waitForFunction(
+      () => Boolean(document.querySelector('[data-testid=save-status]')) || /Not saved on the server|لم يُحفظ على السيرفر/i.test(document.body.innerText),
+      { timeout: 30000 },
+    ).catch(() => {})
     const offline = await page.evaluate(() => {
       const bar = document.querySelector('[data-testid=save-status]')
       const main = document.querySelector('main')
@@ -134,40 +138,52 @@ const main = async () => {
       const desc = [...main.querySelectorAll('input[type=text], input:not([type])')][0]
       return {
         barVisible: Boolean(bar),
+        inlineNotSaved: /Not saved on the server|لم يُحفظ على السيرفر/i.test(text),
         barText: bar ? bar.innerText.replace(/\s+/g, ' ').slice(0, 220) : '',
         successShown: /Draft saved|Record updated|تم حفظ|حُفظ/i.test(text),
         formKept: desc ? desc.value : '',
       }
     })
     evidence.offline = offline
-    if (!offline.barVisible) failures.push('no "not saved" bar after a failed write')
+    if (!offline.barVisible && !offline.inlineNotSaved) failures.push('a failed write was not reported as unsaved')
     if (offline.successShown) failures.push('a success message appeared although the write failed')
     if (offline.formKept !== MARKER) failures.push('the form lost the user input after the failure')
 
-    // 2. Give the server back and retry.
+    // 2. Give the server back and save the same draft again: the form keeps one
+    //    id, so this must update the same document, never create a second one.
     page.off('request', block)
     await page.setRequestInterception(false)
     const retried = await page.evaluate(() => {
-      const btn = document.querySelector('[data-testid=save-retry]')
-      if (!btn) return false
-      btn.click()
-      return true
+      const bar = document.querySelector('[data-testid=save-retry]')
+      if (bar) { bar.click(); return 'bar' }
+      const btn = [...document.querySelectorAll('main button')].find((b) => /Save draft|حفظ كمسودة/i.test(b.innerText || ''))
+      if (btn) { btn.click(); return 'form' }
+      return ''
     })
-    if (!retried) failures.push('retry control missing')
-    await page.waitForFunction(() => !document.querySelector('[data-testid=save-status]'), { timeout: 40000 }).catch(() => {})
-    const afterRetry = await page.evaluate(() => Boolean(document.querySelector('[data-testid=save-status]')))
-    evidence.afterRetry = { barStillVisible: afterRetry }
-    if (afterRetry) failures.push('the save bar stayed after a successful retry')
+    if (!retried) failures.push('no way to retry the failed save')
+    await page.waitForFunction(
+      () => !document.querySelector('[data-testid=save-status]') && !/Not saved on the server|لم يُحفظ على السيرفر/i.test(document.body.innerText),
+      { timeout: 40000 },
+    ).catch(() => {})
+    const afterRetry = await page.evaluate(() => ({
+      barStillVisible: Boolean(document.querySelector('[data-testid=save-status]')),
+      stillNotSaved: /Not saved on the server|لم يُحفظ على السيرفر/i.test(document.body.innerText),
+    }))
+    evidence.afterRetry = { ...afterRetry, via: retried }
+    if (afterRetry.barStillVisible || afterRetry.stillNotSaved) failures.push('the retry did not clear the unsaved state')
 
     // 3. The record has to be on the server, not just on this screen.
     await page.evaluate(() => { location.hash = '#/finance/records' })
     await sleep(2500)
     const onServer = await page.evaluate((marker) => {
       const main = document.querySelector('main')
-      return main ? main.innerText.includes(marker.slice(0, 20)) : false
+      const text = main ? main.innerText : ''
+      const hits = text.split(marker).length - 1
+      return { hits, found: hits > 0 }
     }, MARKER)
     evidence.onServer = onServer
-    if (!onServer) failures.push('the retried record is not in the financial register')
+    if (!onServer.found) failures.push('the retried record is not in the financial register')
+    if (onServer.hits > 1) failures.push(`the retry created ${onServer.hits} records instead of one`)
 
     console.log(JSON.stringify({ base: BASE, marker: MARKER, evidence, failures }, null, 2))
   } finally {

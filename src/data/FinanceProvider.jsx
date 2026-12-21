@@ -219,7 +219,9 @@ export function FinanceProvider({ children }) {
           return { ok: true, id: draft.id, ref: existing.ref }
         }
         const ref = referenceFor(draft.type, entries)
-        const id = `fe-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+        // The form decides the id once, so a retry after a failure writes the
+        // same document instead of a second one.
+        const id = draft.clientId || `fe-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
         const row = {
           ...draft,
           id,
