@@ -73,6 +73,8 @@ const DECISION_REFUSAL = {
   WRONG_TENANT: 'scope',
   ENTRY_NOT_FOUND: 'missing',
   UNKNOWN_ACTION: 'unknown',
+  ROLE_CHANGE_REQUIRES_ADMIN: 'roleAdmin',
+  UNKNOWN_ROLE: 'roleUnknown',
 }
 
 export const DEFAULT_SETTINGS = {

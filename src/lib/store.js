@@ -115,6 +115,10 @@ export function classifySaveError(err) {
   const message = String((err && (err.message || err.error_description || err.error)) || '')
   if (code === 'TIMEOUT') return 'timeout'
   if (code === '401' || code === 'PGRST301' || /jwt|token.*expir|invalid authentication|not signed in/i.test(message)) return 'auth'
+  // The role guards refuse by name, and the person needs to know which rule
+  // stopped the write rather than a generic "not saved".
+  if (/ROLE_CHANGE_REQUIRES_ADMIN/.test(message)) return 'roleAdmin'
+  if (/UNKNOWN_ROLE/.test(message)) return 'roleUnknown'
   if (code === '42501' || /row-level security|permission denied/i.test(message)) return 'permission'
   if (code === '23505' || /duplicate key|already exists/i.test(message)) return 'conflict'
   if (code === '23502' || code === '23514' || code === '22P02' || /violates not-null|violates check|invalid input syntax/i.test(message)) return 'validation'
@@ -442,6 +446,27 @@ export async function unlock({ bundles, keys, branchIds }) {
   setScope(branchIds)
 }
 
+/**
+ * Make an await on a write mean what it looks like.
+ *
+ * `insert`/`update`/`remove` answer immediately with the optimistic row; the
+ * server's answer arrives on the row's save promise. A screen that awaited only
+ * the row would carry on as if the server had accepted it, and could show
+ * "saved" over a write the database refused. Every write through `db` settles
+ * the real outcome first and throws a classified error when it failed, so the
+ * success path after an await is a path the server confirmed.
+ */
+async function settled(row) {
+  const outcome = await saveOutcome(row)
+  if (outcome && outcome.ok === false) {
+    const err = new Error(`SAVE_FAILED:${outcome.reason || 'unknown'}`)
+    err.code = 'SAVE_FAILED'
+    err.reason = outcome.reason || 'unknown'
+    throw err
+  }
+  return row
+}
+
 /** Public API used by the app (kept in the shape the screens already call). */
 export const db = {
   selectShared: async (c, f, o) => select(c, f, o),
@@ -452,15 +477,15 @@ export const db = {
   get: async (c, id) => get(c, id),
   countShared: async (c, f) => count(c, f),
   groupBy: async (c, field, f) => groupBy(c, field, f),
-  insertShared: async (c, data, id) => insert(c, data, id),
-  insert: async (c, data, id) => insert(c, data, id),
-  insertManyShared: async (c, list) => list.map((r) => insert(c, r)),
-  updateShared: async (c, id, patch) => update(c, id, patch),
-  update: async (c, id, patch) => update(c, id, patch),
-  upsertShared: async (c, data, id) => upsert(c, data, id),
-  upsert: async (c, data, id) => upsert(c, data, id),
-  deleteShared: async (c, id) => remove(c, id),
-  delete: async (c, id) => remove(c, id),
+  insertShared: async (c, data, id) => settled(insert(c, data, id)),
+  insert: async (c, data, id) => settled(insert(c, data, id)),
+  insertManyShared: async (c, list) => Promise.all(list.map((r) => settled(insert(c, r)))),
+  updateShared: async (c, id, patch) => settled(update(c, id, patch)),
+  update: async (c, id, patch) => settled(update(c, id, patch)),
+  upsertShared: async (c, data, id) => settled(upsert(c, data, id)),
+  upsert: async (c, data, id) => settled(upsert(c, data, id)),
+  deleteShared: async (c, id) => settled(remove(c, id)),
+  delete: async (c, id) => settled(remove(c, id)),
   subscribeShared: (c, cb) => subscribe(c, cb),
   subscribe: (c, cb) => subscribe(c, cb),
 }
