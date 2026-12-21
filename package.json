@@ -22,11 +22,15 @@
     "check:cost": "node scripts/test-cost.mjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/supabase-js": "^2.120.0",
     "@vitejs/plugin-react": "^4.2.0",
+    "arabic-persian-reshaper": "^1.1.1",
     "autoprefixer": "^10.4.16",
+    "bidi-js": "^1.1.0",
     "date-fns": "^3.0.0",
     "lucide-react": "^0.563.0",
+    "pdf-lib": "^1.17.1",
     "postcss": "^8.4.32",
     "puppeteer-core": "^26.1.0",
     "react": "^18.2.0",

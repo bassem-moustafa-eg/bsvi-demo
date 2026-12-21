@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FileDown } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { NoAccess, Notice } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
@@ -8,15 +9,17 @@ import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
 import { round2 } from '../../data/costModel'
 import { exportCsv, Money, PeriodPicker, useCostCopy } from '../../components/cost/Parts'
+import { exportReport } from '../../data/reportDoc'
 
 export default function CompanyProfit() {
-  const { pick, fmt } = useLocale()
+  const { pick, fmt, lang } = useLocale()
   const c = useCostCopy()
   const { branches, month, metrics } = useData()
   const { can } = useGovernance()
   const { companyFor, periodsAvailable, entries, runs } = useCost()
   const navigate = useNavigate()
   const [period, setPeriod] = useState(month)
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   const company = useMemo(() => (period ? companyFor(period) : null), [period, companyFor])
 
@@ -83,7 +86,35 @@ export default function CompanyProfit() {
   return (
     <div className="rise">
       <PageIntro title={c('cost.company.title')} subtitle={c('cost.company.sub')}>
-        <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!company || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport(
+                  'company',
+                  {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    view: company,
+                    branches: (company.branches || []).map((b) => ({ ...b })),
+                    state: company.allocationComplete ? 'complete' : 'incomplete',
+                  },
+                  lang,
+                )
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+        </div>
       </PageIntro>
 
       {!company || !rows.length ? (
