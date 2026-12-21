@@ -52,7 +52,7 @@ from (
   union all
   select 'cc-head-office',
          jsonb_build_object('id','cc-head-office','parentId','cc-company','code','CC-100','nameEn','Head office',
-           'nameAr','المقر الرئيسي','type','head-office','owner','','staff',24,'status','active','depth',1,
+           'nameAr','المقر الرئيسي','type','headOffice','owner','','staff',24,'status','active','depth',1,
            'createdAt', now(), 'demo', true)
   union all
   select 'cc-region-' || g.n,
@@ -66,8 +66,8 @@ from (
            'nameEn', b.name_en,'nameAr', b.name_ar,'type','branch','owner', b.mgr_en,'ownerAr', b.mgr_ar,
            'staff', b.staff,'status','active','depth',2,'branchId', b.bid,'createdAt', now(), 'demo', true)
   from _b b
-  join (select row_number() over (order by gov_en) as n, gov_en from (select distinct gov_en from _b where gov_en <> '') q) g
-    on g.gov_en = b.gov_en
+  join (select row_number() over (order by gov) as n, gov from (select distinct gov_en as gov from _b where gov_en <> '') q) g
+    on g.gov = b.gov_en
 ) d
 on conflict (id) do update set data = excluded.data, updated_at = now();
 
