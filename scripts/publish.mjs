@@ -7,9 +7,10 @@
  * reloaded. Here the previous assets stay, and only assets no recent index
  * refers to are pruned.
  *
- *   GITHUB_TOKEN=... node scripts/publish.mjs [--keep 5]
+ *   GITHUB_TOKEN=... node scripts/publish.mjs [--keep 5] [--no-build]
  *
- * Token needs Contents write on bassem-moustafa-eg/bsvi-demo.
+ * The build runs first, so the branch always gets the source you just changed.
+ * Token needs Contents write on bsvi-technology/pvm.
  */
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -25,8 +26,22 @@ const args = process.argv.slice(2)
 const keepArg = args.indexOf('--keep')
 const KEEP = keepArg >= 0 ? Number(args[keepArg + 1]) : 5
 const TOKEN = process.env.GITHUB_TOKEN || ''
+const NO_BUILD = args.includes('--no-build')
 
 if (!TOKEN) { console.error('GITHUB_TOKEN is required'); process.exit(1) }
+
+/**
+ * Build first, always.
+ *
+ * The defect this fixes: publishing used to ship whatever happened to be in
+ * dist/, so a source change that was never built went out as the previous
+ * bundle and a verified fix looked missing on the live site. Publishing now
+ * builds unless --no-build is passed on purpose.
+ */
+if (!NO_BUILD) {
+  console.log('Building before publishing…')
+  execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
+}
 if (!existsSync(join(dist, 'index.html'))) { console.error('dist/ has no index.html — run the build first'); process.exit(1) }
 
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
