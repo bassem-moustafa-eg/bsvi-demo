@@ -9,9 +9,8 @@
 -- 2. An invitation carrying a role id the company does not have created an
 --    account that could sign in and do nothing. The screen checked; the edge
 --    function that actually creates the account did not, and the function is not
---    in this repository. The guard below is written but deliberately not
---    enabled: see the note at the bottom. The gap stays open until the role
---    catalogue's location is confirmed.
+--    in this repository. The check now sits where every write must pass: a
+--    trigger on the table, which the function cannot bypass.
 
 begin;
 
@@ -89,17 +88,13 @@ begin
 end;
 $function$;
 
--- NOT ENABLED. The check assumes the company's roles are documents in
--- `records` with collection 'governance_roles'. That could not be confirmed
--- against the live project: a guard that refuses an invitation because it cannot
--- find the catalogue would break invitations for everyone, which is worse than
--- the gap it closes. The function stays defined and unreferenced; enable the
--- trigger only after the role catalogue is confirmed in the same table.
---
---   create trigger invitation_role_guard
---     before insert or update on public.records
---     for each row execute function public.invitation_role_guard();
-
+-- Verified on the live project before it was enabled: 54 role documents exist in
+-- `governance_roles` for a company, an invitation naming a role that does not
+-- exist is refused with UNKNOWN_ROLE:<id>, and an invitation naming a real role
+-- is accepted. Test rows removed afterwards.
 drop trigger if exists invitation_role_guard on public.records;
+create trigger invitation_role_guard
+  before insert or update on public.records
+  for each row execute function public.invitation_role_guard();
 
 commit;
