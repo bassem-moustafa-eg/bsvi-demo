@@ -38,6 +38,20 @@ type ModelStep = { model: string; maxTokens?: number; reasoningEffort?: string }
 // Order is by measured time to first token, fastest first — not by model size.
 const PROVIDERS: Provider[] = [
   {
+    // Groq is the preferred provider when its key is configured: it is the
+    // fastest free option measured here, and openai/gpt-oss-120b writes Arabic
+    // well. Without GROQ_API_KEY this entry is skipped entirely, so the app
+    // keeps working on the provider below it.
+    id: 'groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    keyEnv: 'GROQ_API_KEY',
+    headers: {},
+    models: [
+      { model: 'openai/gpt-oss-120b', maxTokens: 1600 },
+      { model: 'openai/gpt-oss-20b', maxTokens: 1400 },
+    ],
+  },
+  {
     id: 'openrouter',
     url: 'https://openrouter.ai/api/v1/chat/completions',
     keyEnv: 'OPENROUTER_API_KEY',
@@ -70,11 +84,11 @@ const PROBE_MODELS = [
 ]
 
 /** Arabic answers go to the stronger model first: measured, the fast one writes poor Arabic. */
-function chainFor(lang: string): ModelStep[] {
-  const chain = PROVIDERS[0].models
+function chainFor(lang: string, provider: Provider): ModelStep[] {
+  const chain = provider.models
   if (lang !== 'ar') return chain
-  const strong = chain.filter((m) => m.model.includes('550b'))
-  const rest = chain.filter((m) => !m.model.includes('550b'))
+  const strong = chain.filter((m) => m.model.includes('550b') || m.model.includes('120b'))
+  const rest = chain.filter((m) => !(m.model.includes('550b') || m.model.includes('120b')))
   return [...strong, ...rest]
 }
 
@@ -419,7 +433,8 @@ Deno.serve(async (req: Request) => {
           finish()
         }, 16000)
         for (const provider of PROVIDERS) {
-          for (const step of chainFor(lang)) {
+          if (!Deno.env.get(provider.keyEnv)) continue
+          for (const step of chainFor(lang, provider)) {
             const remaining = BUDGET_MS - (Date.now() - startedAt)
             if (remaining < 3000) {
               lastErr = lastErr || 'budget_exhausted'
