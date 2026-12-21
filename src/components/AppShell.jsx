@@ -272,10 +272,17 @@ function OrgContext({ collapsed }) {
     .toUpperCase()
   const branches = select('branches', {}, { limit: 0 }) || []
   const branchWord = useTerm('branches', t('sec.branchWord'))
-  const scope =
-    tenant && tenant.id !== 'nile-growth'
-      ? `${branches.length} ${branchWord}`
-      : t('org.scope')
+  // Counted from the rows in scope, for every company. The line used to be a
+  // fixed sentence for one tenant ("9 governorates · 18 branches · 8 onboarding"),
+  // which drifted from the data and was the first thing a visitor read.
+  const activeBranches = branches.filter((b) => (b.status || 'active') === 'active').length
+  const onboarding = branches.length - activeBranches
+  const governorates = new Set(branches.map((b) => b.govEn).filter(Boolean)).size
+  const scope = [
+    `${branches.length} ${branchWord}`,
+    governorates ? `${governorates} ${t('org.govWord')}` : null,
+    onboarding ? `${onboarding} ${t('org.onboardingWord')}` : null,
+  ].filter(Boolean).join(' · ')
   if (collapsed) {
     return (
       <div className="mx-auto mb-3 w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[10px] font-semibold text-teal-200">

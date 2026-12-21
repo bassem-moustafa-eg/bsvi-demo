@@ -3,6 +3,24 @@
  * states what happened and offers a retry that bypasses the cached copy.
  * Loaded from index.html before the app module, allowed by the CSP ('self'). */
 (function () {
+  /* Clickjacking guard.
+   *
+   * `frame-ancestors` is a header-only directive: inside a <meta> tag browsers
+   * ignore it, and this deployment is static so no header can be sent. The
+   * meta tag that used to claim it has been removed, because a directive that
+   * is ignored is worse than none — it reads as protection that is not there.
+   * A framed copy is broken out of, and hidden if the browser refuses. */
+  try {
+    if (window.top !== window.self) {
+      try { window.top.location = window.location.href } catch (e) { /* the browser refused */ }
+      var hideFramed = function () {
+        try { document.documentElement.style.display = 'none' } catch (e) {}
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideFramed)
+      else hideFramed()
+    }
+  } catch (e) { /* no window.top: nothing to guard */ }
+
   var shown = false
   function lang() { try { return localStorage.getItem('pvm.lang') || 'ar' } catch (e) { return 'ar' } }
   function retry() {

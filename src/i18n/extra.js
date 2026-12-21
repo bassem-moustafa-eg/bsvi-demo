@@ -22,9 +22,9 @@ export const extra = {
     'auth.help': 'Access is issued by a tenant administrator. There is no self-registration.',
     'auth.security.title': 'How access works here',
     'auth.security.body':
-      'Every branch dataset is encrypted. Your account holds the key to your own scope only, sealed with your password, so a link alone opens nothing and another branch\u2019s numbers are not in your session.',
+      'Your account signs in to the server, and the server decides what it may read and write: every row is filtered by company, by scope and by read-only status before it reaches this page. A link on its own opens nothing, and another branch\u2019s numbers are never sent to your session. The demonstration company\u2019s figures are invented and cannot be edited.',
     'auth.point1': 'Scope-bound data, not a demo banner',
-    'auth.point2': '18 branches · 5 governorates · one governed metric registry',
+    'auth.point2': 'Every account sees only its own company and its own scope',
     'auth.point3': 'Arabic and English, right-to-left built in',
     'auth.footer': 'PVM by BSVI Technology',
     'auth.signedOut': 'You have been signed out.',
@@ -131,9 +131,9 @@ export const extra = {
     'auth.help': 'الوصول يُمنح من مسؤول المؤسسة، ولا يوجد تسجيل ذاتي.',
     'auth.security.title': 'كيف يعمل الوصول هنا',
     'auth.security.body':
-      'كل مجموعة بيانات فرع مشفّرة. حسابك يحمل مفتاح نطاقك وحده، مختومًا بكلمة مرورك، فالرابط وحده لا يفتح شيئًا وأرقام فرع آخر ليست في جلستك.',
+      'يسجّل حسابك الدخول إلى الخادم، والخادم وحده يحدد ما يجوز له قراءته وكتابته: كل صف يُفلتر بحسب المؤسسة والنطاق وصلاحية القراءة فقط قبل أن يصل إلى هذه الصفحة. والرابط وحده لا يفتح شيئًا، وأرقام فرع آخر لا تُرسل إلى جلستك. وأرقام المؤسسة التجريبية مُختلقة ولا يمكن تعديلها.',
     'auth.point1': 'بيانات مقيّدة بالنطاق، لا لافتة عرض',
-    'auth.point2': '١٨ فرعًا · ٥ محافظات · سجل مؤشرات واحد محكوم',
+    'auth.point2': 'كل حساب يرى مؤسسته ونطاقه فقط',
     'auth.point3': 'العربية والإنجليزية، بدعم كامل للاتجاه من اليمين إلى اليسار',
     'auth.footer': 'PVM من BSVI Technology',
     'auth.signedOut': 'تم تسجيل خروجك.',

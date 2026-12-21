@@ -11,7 +11,9 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:routes": "node scripts/check-routes.mjs",
     "check:locale": "node scripts/check-locale.mjs",
-    "check:saves": "node scripts/check-saves.mjs"
+    "check:saves": "node scripts/check-saves.mjs",
+    "check:claims": "node scripts/check-claims.mjs",
+    "test": "node scripts/test-finance.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
