@@ -463,7 +463,7 @@ export default function GeoRegister() {
                     <td>{r.nameEn || '—'}</td>
                     <td className="num">{r.parentCode || '—'}</td>
                     <td>
-                      <Badge tone={r.status === 'active' || !r.status ? 'pos' : 'neutral'}>{r.status || 'active'}</Badge>
+                      <Badge tone={r.status === 'active' || !r.status ? 'pos' : 'neutral'}>{r.status === 'active' || !r.status ? c('cost.geo.statusActive') : c('cost.geo.statusInactive')}</Badge>
                     </td>
                     <td className="max-w-[240px] truncate text-[11px] text-[var(--muted)]" title={r.source || ''}>
                       {r.source ? String(r.source).slice(0, 90) : c('cost.common.missing')}
