@@ -269,3 +269,22 @@ export const TOOL_NAMES = [
   'compare_branches', 'compare_periods', 'get_budget_vs_actual', 'get_unallocated_expenses', 'get_financial_periods',
   'get_data_quality_status', 'scenario_expense_cut', 'scenario_revenue_growth', 'get_available_metrics', 'get_revenue_vs_collections',
 ]
+
+/**
+ * What a provider may receive: the computed answer and its numbers.
+ *
+ * Names, ids and anything else that identifies a row are dropped before the
+ * call, so the provider phrases a result rather than reading a record.
+ */
+export function scrubbedFacts(facts) {
+  const out = {}
+  for (const [key, value] of Object.entries(facts || {})) {
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = value
+    else if (Array.isArray(value)) {
+      out[key] = value
+        .map((item) => (typeof item === 'number' ? item : item && typeof item === 'object' ? scrubbedFacts(item) : null))
+        .filter((v) => v && (typeof v === 'number' || Object.keys(v).length))
+    } else if (value && typeof value === 'object') out[key] = scrubbedFacts(value)
+  }
+  return out
+}

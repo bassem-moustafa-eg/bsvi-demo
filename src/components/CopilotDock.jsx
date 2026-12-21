@@ -6,9 +6,10 @@ import { copilotCopy } from '../i18n/copilotCopy'
 import { useGovernance } from '../data/GovernanceProvider'
 import { useData } from '../data/DataProvider'
 import { useCost } from '../data/CostProvider'
-import { makeToolDeps, buildTools } from '../data/copilotTools'
+import { makeToolDeps, buildTools, scrubbedFacts } from '../data/copilotTools'
 import { planQuestion, runPlan, answerOf } from '../data/copilotPlanner'
 import { askAnalystStream } from '../lib/backend'
+import { useAiSettings } from '../data/copilotSettings'
 
 /**
  * The assistant, on every screen.
@@ -31,7 +32,8 @@ const CHIPS = [
 
 export default function CopilotDock() {
   const { t, lang } = useLocale()
-  const { can, superAdmin, visibleBranchIds } = useGovernance()
+  const { can, superAdmin, visibleBranchIds, me } = useGovernance()
+  const { settings: aiSettings, saving: aiSaving, setEnabled: setProviderEnabled } = useAiSettings()
   const { branches, metrics } = useData()
   const cost = useCost()
 
@@ -44,6 +46,7 @@ export default function CopilotDock() {
   const c = (key) => copilotCopy[lang]?.[key] || copilotCopy.en[key] || key
 
   const mayUse = can('financial.view') || can('financial.enter') || superAdmin
+  const mayEditProvider = can('organization.edit') || superAdmin
   const periods = cost.periodsAvailable || []
   const period = periods[periods.length - 1] || ''
 
@@ -98,13 +101,21 @@ export default function CopilotDock() {
       : null
     const fallback = computed
 
-    // The computed sentence is already the answer; the model may only reword it.
+    // The computed sentence is already the answer; the model may only reword it,
+    // and only when the company has left the provider switched on.
     let phrased = null
+    const providerOn = aiSettings.providerEnabled !== false
+    if (!providerOn) {
+      push({ role: 'assistant', text: fallback, computed: fallback, meta: { ...meta, providerOff: true }, done: true })
+      setBusy(false)
+      scroll()
+      return
+    }
     try {
       const context = [
         `PERIOD: ${result.period}. SOURCE: ${result.source}. DATA STATE: ${result.state}.`,
         'FACTS (the only numbers you may use):',
-        JSON.stringify(result.facts).slice(0, 2200),
+        JSON.stringify(scrubbedFacts(result.facts)).slice(0, 2200),
         'The tool already answered in these words:',
         result.summaryEn,
       ].join('\n')
@@ -157,6 +168,19 @@ export default function CopilotDock() {
               <div className="truncate text-[12.5px] font-semibold text-[var(--navy)]">{c('cp.title')}</div>
               <div className="truncate text-[10.5px] text-[var(--muted)]">{c('cp.tagline')}</div>
             </div>
+            {mayEditProvider ? (
+              <button
+                type="button"
+                onClick={() => setProviderEnabled(aiSettings.providerEnabled === false, me && me.id)}
+                disabled={aiSaving}
+                title={c('cp.provider')}
+                className={`rounded-md px-1.5 py-1 text-[9.5px] font-semibold uppercase tracking-wide ${
+                  aiSettings.providerEnabled === false ? 'bg-[var(--neg)]/10 text-[var(--neg)]' : 'bg-[var(--pos)]/10 text-[#0a7a54]'
+                }`}
+              >
+                {aiSettings.providerEnabled === false ? c('cp.providerOff') : c('cp.providerOn')}
+              </button>
+            ) : null}
             <button
               type="button"
               className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface)]"
@@ -201,6 +225,7 @@ export default function CopilotDock() {
                       <div>
                         {c('cp.source')}: {m.meta.source}
                       </div>
+                      {m.meta.providerOff ? <div className="mt-0.5 text-[10px] text-[var(--warn)]">{c('cp.providerOffNote')}</div> : null}
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         {m.meta.refs.map((r) => (
                           <Link key={r.href} to={r.href} className="text-[var(--teal)] hover:underline" onClick={() => setOpen(false)}>

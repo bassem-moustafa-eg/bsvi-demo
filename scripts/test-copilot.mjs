@@ -7,7 +7,7 @@
  * phrase what they produced.
  */
 import assert from 'node:assert/strict'
-import { makeToolDeps, buildTools, resolveBranch } from '../src/data/copilotTools.js'
+import { makeToolDeps, buildTools, resolveBranch, scrubbedFacts } from '../src/data/copilotTools.js'
 import { planQuestion, runPlan, answerOf, periodFrom } from '../src/data/copilotPlanner.js'
 import { quotaState } from '../src/data/copilot.js'
 
@@ -256,6 +256,18 @@ check('24 collections are not revenue', () => {
   assert.equal(plan.result.tool, 'get_revenue_vs_collections')
   assert.match(answer.text, /1,300,000/)
   assert.match(answer.text, /ليست|ليس إيراد|ولا واحد/)
+})
+check('25 nothing identifying leaves for the provider', () => {
+  const payload = scrubbedFacts({ netRevenue: 1000000, branchId: 'b1', nameEn: 'Zagazig', list: [{ branchId: 'b1', netProfit: 500 }], categoryId: 'salaries-fixed' })
+  const text = JSON.stringify(payload)
+  assert.ok(!text.includes('Zagazig'))
+  assert.ok(!text.includes('salaries-fixed'))
+  assert.ok(!text.includes('"b1"'))
+  assert.equal(payload.netRevenue, 1000000)
+})
+check('26 provider off still answers', () => {
+  const { answer } = ask('الشركة كسبت كام؟')
+  assert.ok(answer.text && /121,500|2025-11/.test(answer.text))
 })
 check('21 period from Arabic month', () => {
   assert.equal(periodFrom('شهر نوفمبر', P, '2025-11'), '2025-11')
