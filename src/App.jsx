@@ -89,6 +89,8 @@ import ScenarioSimulator from './pages/ScenarioSimulator'
 import CostCenters from './pages/cost/CostCenters'
 import CostExpenses from './pages/cost/Expenses'
 import CostBranchProfit from './pages/cost/BranchProfit'
+import CostCompanyProfit from './pages/cost/CompanyProfit'
+import CostAllocation from './pages/cost/Allocation'
 
 import SetPassword from './pages/SetPassword'
 
@@ -193,6 +195,8 @@ function Workspace() {
                     <Route path="cost/centers" element={<CostCenters />} />
                     <Route path="cost/expenses" element={<CostExpenses />} />
                     <Route path="cost/branch" element={<CostBranchProfit />} />
+                    <Route path="cost/company" element={<CostCompanyProfit />} />
+                    <Route path="cost/allocation" element={<CostAllocation />} />
                     <Route path="about" element={<About />} />
                     <Route path="platform" element={<Platform />} />
                     <Route path="*" element={<ModulePage />} />

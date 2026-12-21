@@ -97,6 +97,8 @@ export const NAV = [
       { id: 'costCenters', path: '/cost/centers', icon: Building2, live: true },
       { id: 'costExpenses', path: '/cost/expenses', icon: Receipt, live: true },
       { id: 'costBranch', path: '/cost/branch', icon: Wallet, live: true },
+      { id: 'costCompany', path: '/cost/company', icon: Landmark, live: true },
+      { id: 'costAllocation', path: '/cost/allocation', icon: Share2, live: true },
     ],
   },
   {

@@ -11,12 +11,16 @@ export const costNav = {
     'nav.costCenters': 'Cost centres',
     'nav.costExpenses': 'Expense register',
     'nav.costBranch': 'Branch profitability',
+    'nav.costCompany': 'Company profitability',
+    'nav.costAllocation': 'Cost allocation',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
     'nav.costCenters': 'مراكز التكلفة',
     'nav.costExpenses': 'سجل المصروفات',
     'nav.costBranch': 'ربحية الفرع',
+    'nav.costCompany': 'ربحية الشركة',
+    'nav.costAllocation': 'توزيع التكاليف',
   },
 }
 
