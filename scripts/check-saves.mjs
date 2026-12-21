@@ -25,6 +25,14 @@ const EMAIL = process.env.PVM_EMAIL || ''
 const PASS_FILE = process.env.PVM_PASS_FILE || ''
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const SUPABASE_HOST = 'ckdiiqlbdqdvpzvexzah.supabase.co'
+function env() {
+  try {
+    const raw = readFileSync(resolve(root, '.env.local'), 'utf8')
+    const get = (k) => (raw.match(new RegExp('^' + k + '=(.*)$', 'm')) || [])[1] || ''
+    return { url: get('VITE_SUPABASE_URL').trim(), key: get('VITE_SUPABASE_ANON_KEY').trim() }
+  } catch { return { url: '', key: '' } }
+}
+
 const MARKER = `QA-SAVE-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}`
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -172,15 +180,25 @@ const main = async () => {
     evidence.afterRetry = { ...afterRetry, via: retried }
     if (afterRetry.barStillVisible || afterRetry.stillNotSaved) failures.push('the retry did not clear the unsaved state')
 
-    // 3. The record has to be on the server, not just on this screen.
-    await page.evaluate(() => { location.hash = '#/finance/records' })
-    await sleep(2500)
-    const onServer = await page.evaluate((marker) => {
-      const main = document.querySelector('main')
-      const text = main ? main.innerText : ''
-      const hits = text.split(marker).length - 1
+    // 3. The record has to be on the server, not just on this screen. Ask the
+    //    server itself with the signed-in session rather than a list that may
+    //    only show approved rows.
+    await sleep(1500)
+    const creds = env()
+    const onServer = await page.evaluate(async (marker, creds) => {
+      const raw = Object.entries(localStorage).find(([k]) => k.includes('auth-token'))
+      if (!raw) return { hits: -1, found: false, note: 'no session' }
+      const st = JSON.parse(raw[1])
+      const token = st.access_token || st?.currentSession?.access_token
+      const res = await fetch(
+        creds.url + '/rest/v1/records?select=doc_id,data&collection=eq.financial_entries&order=doc_id.desc&limit=500',
+        { headers: { Authorization: 'Bearer ' + token, apikey: creds.key } },
+      )
+      const rows = await res.json()
+      if (!Array.isArray(rows)) return { hits: -1, found: false, note: 'status ' + res.status }
+      const hits = rows.filter((r) => JSON.stringify(r.data || {}).includes(marker)).length
       return { hits, found: hits > 0 }
-    }, MARKER)
+    }, MARKER, creds)
     evidence.onServer = onServer
     if (!onServer.found) failures.push('the retried record is not in the financial register')
     if (onServer.hits > 1) failures.push(`the retry created ${onServer.hits} records instead of one`)

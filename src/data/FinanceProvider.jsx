@@ -180,24 +180,9 @@ export function FinanceProvider({ children }) {
       if (!inScope(draft.branchId)) return refuse('scope')
       setBusy(true)
       try {
-        // The state machine lives in Postgres: separation of duties, the
-        // reason requirement and the freeze on approved rows are enforced
-        // there, so the screen calls the function rather than writing a status.
-        const RPC = { submit: 'submit', accept: 'review', return: 'return', approve: 'approve', reject: 'reject' }
-        if (RPC[actionId]) {
-          const { error: rpcErr } = await supabase.rpc('finance_transition', {
-            p_id: entry.__rid || `financial_entries:${entry.id}`,
-            p_action: RPC[actionId],
-            p_reason: String(note || '') || null,
-          })
-          if (rpcErr) {
-            setBusy(false)
-            return { ok: false, reason: rpcErr.message }
-          }
-          hydrate(await backendRecords())
-          setBusy(false)
-          return { ok: true }
-        }
+        // Saving a draft writes the document. The approval state machine is not
+        // here: it runs in Postgres through finance_transition from decide(),
+        // which is where a transition belongs.
         const now = new Date().toISOString()
         if (draft.id) {
           const existing = entries.find((e) => e.id === draft.id)

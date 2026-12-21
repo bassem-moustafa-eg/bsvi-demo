@@ -55,6 +55,13 @@ function emitSaves() {
   for (const fn of saveListeners) { try { fn() } catch { /* a listener must not break the write */ } }
 }
 
+/** Fires once per confirmed save, so a screen can clear a stale "not saved". */
+const savedListeners = new Set()
+export function subscribeSaved(cb) {
+  savedListeners.add(cb)
+  return { unsubscribe: () => savedListeners.delete(cb) }
+}
+
 export function subscribeSaves(cb) {
   saveListeners.add(cb)
   return { unsubscribe: () => saveListeners.delete(cb) }
@@ -95,6 +102,7 @@ function setSave(collection, id, state, reason, retry) {
   if (state === 'saved') {
     saves.delete(key)
     emitSaves()
+    for (const fn of savedListeners) { try { fn({ collection, id }) } catch { /* ignore */ } }
     return
   }
   saves.set(key, { collection, id, state, reason: reason || null, at: Date.now(), retry: retry || null })

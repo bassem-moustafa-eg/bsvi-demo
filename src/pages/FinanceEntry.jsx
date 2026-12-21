@@ -6,6 +6,7 @@ import { Field, Modal, NoAccess, Notice, Select, TextInput } from '../components
 import { RecordDetail, ValidationList, moneyOf } from '../components/FinRecord'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useFinance } from '../data/FinanceProvider'
+import { subscribeSaved } from '../lib/store'
 import { backendEnabled, backendRecords } from '../lib/backend'
 import { useGovernance } from '../data/GovernanceProvider'
 import {
@@ -147,6 +148,16 @@ export default function FinanceEntry() {
   // One id for this draft, decided once: a retry after a failed or timed-out
   // save writes the same document again instead of creating a second record.
   const clientId = useRef(`fe-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`)
+
+  // A retry can come from the global bar rather than this button. When the
+  // server confirms this draft, the stale "not saved" line has to go.
+  useEffect(() => {
+    const sub = subscribeSaved(({ collection, id }) => {
+      const mine = draft.id || clientId.current
+      if (collection === 'financial_entries' && id === mine) setMessage(null)
+    })
+    return () => sub.unsubscribe()
+  }, [draft.id])
 
   const compose = () => ({
     ...draft,
