@@ -1,0 +1,1 @@
+const sql="select 'BEGINMARK'||coalesce(string_agg(pg_get_functiondef(p.oid), E'\\n\\n' order by p.proname),'')||'ENDMARK' as p from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prokind='f';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

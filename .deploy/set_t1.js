@@ -1,0 +1,1 @@
+const sql="select 'BEGINMARK'||coalesce(string_agg(pg_get_triggerdef(t.oid)||';', E'\\n' order by t.tgname),'')||'ENDMARK' as p from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where not t.tgisinternal and n.nspname='public';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';

@@ -1,0 +1,1 @@
+const sql="select string_agg(policyname||' | '||cmd||' | '||permissive||' | '||array_to_string(roles,','), E'\\n') as p from pg_policies where schemaname='public';";const M=window.monaco;const ms=M.editor.getModels();ms[ms.length-1].setValue(sql);return 'ok';
