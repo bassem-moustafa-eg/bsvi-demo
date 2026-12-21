@@ -77,3 +77,18 @@ granted to it — it cannot touch the database, auth or billing.
 The deploy was proved on 21 December 2026 by redeploying `guest-link` unchanged
 and confirming the function still answers (`LINK_INVALID` for an unknown token,
 the demo guest still mints).
+
+## Capturing policies, triggers, grants and functions
+
+The live database holds objects that were created by migration and are not yet
+all mirrored in this folder. What is captured today:
+
+- `schema/001_tables.sql` — tables, columns, indexes, constraints, RLS flags.
+- `schema/002_policies.csv` — every RLS policy in `public`, with its command,
+  roles, USING and WITH CHECK expressions, exported from the project's SQL editor.
+
+Still to capture: trigger definitions, table grants and function bodies
+(`pg_get_triggerdef`, `information_schema.role_table_grants`,
+`pg_get_functiondef`). The SQL editor's result grid is canvas-rendered, so the
+export path is Export -> Copy as CSV; a script that writes the rows into a
+temporary table and reads them back through PostgREST is the fallback.

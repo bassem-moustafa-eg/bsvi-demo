@@ -1,0 +1,39 @@
+name,cmd,roles,using_expr,check_expr
+public.guest_links.guest_links_tenant,ALL,{authenticated},"(EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text) AND (m.scope_type = 'tenant'::text) AND (m.tenant_id = guest_links.tenant_id))))","(EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text) AND (m.scope_type = 'tenant'::text) AND (m.tenant_id = guest_links.tenant_id))))"
+public.members.guest_link_live_members,SELECT,{authenticated},((NOT is_guest_viewer()) OR has_live_guest_link()),
+public.members.members_self,SELECT,{authenticated},(id = auth.uid()),
+public.records.business_only_for_viewers,SELECT,{authenticated},"
+CASE
+    WHEN (is_share_guest() OR is_guest_viewer()) THEN share_guest_collection(collection)
+    ELSE true
+END",
+public.records.guest_link_live,SELECT,{authenticated},"
+CASE
+    WHEN is_share_guest() THEN (((share_guest_tenant() IS NULL) OR (share_guest_tenant() = tenant_id)) AND tenant_has_live_link(tenant_id))
+    ELSE true
+END",
+public.records.guest_link_read,SELECT,{authenticated},(is_share_guest() AND tenant_has_live_link(tenant_id) AND ((share_guest_tenant() IS NULL) OR (share_guest_tenant() = tenant_id)) AND share_guest_collection(collection)),
+public.records.records_read,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND (m.tenant_id = records.tenant_id) AND (m.status = 'active'::text) AND ((m.scope_type = 'tenant'::text) OR (records.branch_id IS NULL) OR ((m.scope_type = 'region'::text) AND (m.scope_id = records.region_id)) OR ((m.scope_type = 'branch'::text) AND (m.scope_id = records.branch_id))))))",
+public.records.records_write,ALL,{authenticated},"(EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text) AND (m.tenant_id = records.tenant_id) AND ((m.scope_type = 'tenant'::text) OR (records.branch_id IS NULL) OR ((m.scope_type = 'region'::text) AND (m.scope_id = records.region_id)) OR ((m.scope_type = 'branch'::text) AND (m.scope_id = records.branch_id))))))","(EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text) AND (m.tenant_id = records.tenant_id) AND ((m.scope_type = 'tenant'::text) OR (records.branch_id IS NULL) OR ((m.scope_type = 'region'::text) AND (m.scope_id = records.region_id)) OR ((m.scope_type = 'branch'::text) AND (m.scope_id = records.branch_id))))))"
+public.sectors.sectors_read,SELECT,{authenticated},"((tenant_id IS NULL) OR (tenant_id = ( SELECT m.tenant_id
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND (m.status = 'active'::text)))))",
+public.sectors.sectors_write,ALL,{authenticated},"(tenant_id = ( SELECT m.tenant_id
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text))))","(tenant_id = ( SELECT m.tenant_id
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND m.can_write AND (m.status = 'active'::text))))"
+public.tenants.guest_link_read_tenants,SELECT,{authenticated},(is_share_guest() AND tenant_has_live_link(id)),
+public.tenants.tenants_read,SELECT,{authenticated},"(id = ( SELECT m.tenant_id
+   FROM members m
+  WHERE ((m.id = auth.uid()) AND (m.status = 'active'::text))))",
