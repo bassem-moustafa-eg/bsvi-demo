@@ -102,6 +102,8 @@ export const NAV = [
       { id: 'costAnalysis', path: '/cost/analysis', icon: PieChart, live: true },
       { id: 'costCentral', path: '/cost/central', icon: Landmark, live: true },
       { id: 'costFinanceTax', path: '/cost/finance-tax', icon: Receipt, live: true },
+      { id: 'costBudget', path: '/cost/budget', icon: Wallet, live: true },
+      { id: 'costClosing', path: '/cost/closing', icon: ClipboardCheck, live: true },
     ],
   },
   {

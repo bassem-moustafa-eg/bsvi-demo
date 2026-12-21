@@ -94,6 +94,8 @@ import CostAllocation from './pages/cost/Allocation'
 import CostAnalysis from './pages/cost/CostAnalysis'
 import CostCentral from './pages/cost/CentralExpenses'
 import CostFinanceTax from './pages/cost/FinanceTax'
+import CostBudget from './pages/cost/Budget'
+import CostClosing from './pages/cost/Closing'
 
 import SetPassword from './pages/SetPassword'
 
@@ -203,6 +205,8 @@ function Workspace() {
                     <Route path="cost/analysis" element={<CostAnalysis />} />
                     <Route path="cost/central" element={<CostCentral />} />
                     <Route path="cost/finance-tax" element={<CostFinanceTax />} />
+                    <Route path="cost/budget" element={<CostBudget />} />
+                    <Route path="cost/closing" element={<CostClosing />} />
                     <Route path="about" element={<About />} />
                     <Route path="platform" element={<Platform />} />
                     <Route path="*" element={<ModulePage />} />

@@ -16,6 +16,8 @@ export const costNav = {
     'nav.costAnalysis': 'Expense & profit analysis',
     'nav.costCentral': 'Central & recurring',
     'nav.costFinanceTax': 'Finance & tax',
+    'nav.costBudget': 'Budget and forecast',
+    'nav.costClosing': 'Period closing',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
@@ -27,6 +29,8 @@ export const costNav = {
     'nav.costAnalysis': 'تحليل المصروفات والربح',
     'nav.costCentral': 'المصروفات المركزية والمتكررة',
     'nav.costFinanceTax': 'التمويل والضرائب',
+    'nav.costBudget': 'الموازنة والتوقعات',
+    'nav.costClosing': 'إقفال الفترة',
   },
 }
 
