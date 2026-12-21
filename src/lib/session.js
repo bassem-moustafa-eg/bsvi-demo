@@ -53,7 +53,13 @@ function profileFrom(member) {
   const roles = select('governance_roles', {}, { limit: 0 })
   const email = String(member.email || '').toLowerCase()
   const u = users.find((x) => String(x.email || '').toLowerCase() === email) || {}
-  const roleIds = u.roleIds || []
+  /**
+   * An invited account has a member row from the server but no profile row yet,
+   * so its roles are the ones the invitation assigned. Falling back to them is
+   * what makes an invitation produce a working account instead of one that
+   * signs in and can do nothing.
+   */
+  const roleIds = (Array.isArray(u.roleIds) && u.roleIds.length ? u.roleIds : member.role_ids) || []
   const permissions = new Set()
   const roleLabels = []
   for (const rid of roleIds) {

@@ -132,6 +132,14 @@ export function MembershipProvider({ children }) {
               continue
             }
           }
+          // A role the tenant does not have would create an account that can
+          // sign in and do nothing. Refuse it here rather than resolve it to no
+          // permissions later.
+          const unknown = (roleIds || []).filter((rid) => !(roles || []).some((r) => r.id === rid))
+          if (unknown.length) {
+            blocked.push({ email: address, reason: 'unknown-role', detail: unknown.join(', ') })
+            continue
+          }
           // delegation: the inviter may only hand out what they hold
           const rolePerms = (roleIds || []).flatMap((rid) => {
             const role = (roles || []).find((r) => r.id === rid)
