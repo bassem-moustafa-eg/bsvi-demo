@@ -91,7 +91,11 @@ export function FinanceProvider({ children }) {
   const { me, can, logEvent, visibleBranchIds, settings: governanceSettings, users } = useGovernance()
   const { branches, months, latestMonth } = useData()
 
-  const entriesQ = useLiveShared(COLLECTIONS.entries, { order: '-createdAt', limit: 400 })
+  // The whole ledger, not the newest few hundred: every total, count and
+  // report below reads from this list, and a silent cap made those numbers
+  // wrong for anyone whose ledger had grown past it. The list screens page
+  // what they render, so a large ledger stays fast without hiding records.
+  const entriesQ = useLiveShared(COLLECTIONS.entries, { order: '-createdAt', limit: 0 })
   const opsQ = useLiveShared(COLLECTIONS.operational, { order: '-createdAt', limit: 200 })
   const budgetsQ = useLiveShared(COLLECTIONS.budgets, { order: 'period', limit: 400 })
   const revisionsQ = useLiveShared(COLLECTIONS.revisions, { order: '-createdAt', limit: 300 })

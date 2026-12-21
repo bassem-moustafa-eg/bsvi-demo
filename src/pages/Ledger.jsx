@@ -302,6 +302,9 @@ export default function Ledger() {
                   ))}
                 </tbody>
               </table>
+                {rows.length > 300 && (
+                  <p className="px-2 py-1.5 text-[11px] text-[var(--muted)]">{t('lg.showingFirst', { shown: 300, n: rows.length })}</p>
+                )}
             </div>
           )}
         </Panel>

@@ -13,8 +13,9 @@
     "check:locale": "node scripts/check-locale.mjs",
     "check:saves": "node scripts/check-saves.mjs",
     "check:claims": "node scripts/check-claims.mjs",
-    "test": "node scripts/test-finance.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs",
-    "check:saves-anywhere": "node scripts/check-saves-anywhere.mjs"
+    "test": "node scripts/test-finance.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs && node scripts/check-ledger-complete.mjs",
+    "check:saves-anywhere": "node scripts/check-saves-anywhere.mjs",
+    "check:ledger": "node scripts/check-ledger-complete.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
