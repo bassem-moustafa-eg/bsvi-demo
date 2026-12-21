@@ -3,6 +3,8 @@ import { Filter, Plus, Search } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { Field, Modal, NoAccess, Notice, Select, TextInput } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -77,6 +79,7 @@ export default function Expenses() {
   const mayEnter = can('financial.enter')
   const mayDecide = can('financial.approve')
 
+  const [pdfBusy, setPdfBusy] = useState(false)
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (entries || [])
@@ -219,6 +222,40 @@ export default function Expenses() {
       <PageIntro title={c('cost.exp.title')} subtitle={c('cost.exp.sub')}>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!rows.length || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport(
+                  'expenses',
+                  {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    scopeLabel: { en: 'Entire company', ar: 'الشركة بالكامل' },
+                    totals,
+                    state: rows.some((r) => !['posted', 'approved'].includes(r.status)) ? 'pending' : 'complete',
+                    rows: rows.slice(0, 400).map((r) => ({
+                      ref: r.ref,
+                      date: r.date,
+                      branch: r.branchId ? (branchName(r.branchId) || r.branchId) : (lang === 'ar' ? 'مركزي' : 'Central'),
+                      category: r.categoryId,
+                      status: r.status,
+                      amount: r.grossAmount,
+                    })),
+                  },
+                  lang,
+                )
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
           {mayEnter ? (
             <button className="btn btn-primary" onClick={openNew}>
               <Plus size={14} /> {c('cost.exp.new')}
