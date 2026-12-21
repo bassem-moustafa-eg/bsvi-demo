@@ -146,14 +146,20 @@ export function TextInput(props) {
   return <input {...props} className={`input w-full ${props.className || ''}`} />
 }
 
-export function Select({ options, ...props }) {
+export function Select({ options, children, ...props }) {
+  // Two shapes are in use: a list of {value,label} pairs, and children written
+  // out (optgroups, a placeholder option, options built from records). Both
+  // render into the same control; neither may be assumed away.
   return (
     <select {...props} className={`input w-full ${props.className || ''}`}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
+      {options
+        ? options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))
+        : null}
+      {children}
     </select>
   )
 }
@@ -221,7 +227,14 @@ export function Notice({ tone = 'info', children, className = '' }) {
   const map = {
     info: { bg: 'var(--info-soft)', border: 'rgba(37,99,235,0.18)', color: '#1d4ed8', Icon: ShieldAlert },
     warn: { bg: 'var(--warn-soft)', border: 'rgba(194,116,10,0.2)', color: 'var(--warn)', Icon: AlertTriangle },
-  }[tone]
+    pos: { bg: 'var(--info-soft)', border: 'rgba(15,118,110,0.2)', color: '#0f766e', Icon: ShieldAlert },
+    neg: { bg: 'var(--warn-soft)', border: 'rgba(185,28,28,0.22)', color: '#b91c1c', Icon: AlertTriangle },
+  }[tone] || {
+    bg: 'var(--info-soft)',
+    border: 'rgba(37,99,235,0.18)',
+    color: '#1d4ed8',
+    Icon: ShieldAlert,
+  }
   const Icon = map.Icon
   return (
     <div
