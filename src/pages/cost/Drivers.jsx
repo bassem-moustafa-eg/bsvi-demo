@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { NoAccess, Notice, Select } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -10,13 +12,14 @@ import { profitabilityDrivers, profitBridge, round2, shiftPeriod } from '../../d
 import { Money, PeriodPicker, useCostCopy } from '../../components/cost/Parts'
 
 export default function Drivers() {
-  const { pick, fmt } = useLocale()
+  const { pick, fmt, lang } = useLocale()
   const c = useCostCopy()
   const { branches } = useData()
   const { can, visibleBranchIds } = useGovernance()
   const { pnlFor, companyFor, periodsAvailable } = useCost()
 
   const [period, setPeriod] = useState(periodsAvailable[periodsAvailable.length - 1] || '')
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [branchId, setBranchId] = useState('all')
 
   const previous = useMemo(() => (period ? shiftPeriod(period, -1) : null), [period])
@@ -28,7 +31,10 @@ export default function Drivers() {
 
   const current = useMemo(() => {
     if (!period) return null
-    if (branchId === 'all') return companyFor(period)
+    if (branchId === 'all') {
+      const view = companyFor(period)
+      return view ? { ...view, fixedTotal: round2((view.fixedDirect || 0) + (view.allocatedCentral || 0) + (view.financeCosts || 0)) } : null
+    }
     const pnl = pnlFor(branchId, period)
     const b = scopeBranches.find((x) => x.id === branchId)
     return { ...pnl, branchNameEn: b && b.nameEn, branchNameAr: b && b.nameAr, fixedTotal: round2((pnl.fixedDirect || 0) + (pnl.allocatedCentral || 0) + (pnl.financeCosts || 0)) }
@@ -36,7 +42,10 @@ export default function Drivers() {
 
   const prior = useMemo(() => {
     if (!previous) return null
-    if (branchId === 'all') return companyFor(previous)
+    if (branchId === 'all') {
+      const view = companyFor(previous)
+      return view ? { ...view, fixedTotal: round2((view.fixedDirect || 0) + (view.allocatedCentral || 0) + (view.financeCosts || 0)) } : null
+    }
     const pnl = pnlFor(branchId, previous)
     return { ...pnl, fixedTotal: round2((pnl.fixedDirect || 0) + (pnl.allocatedCentral || 0) + (pnl.financeCosts || 0)) }
   }, [previous, branchId, companyFor, pnlFor])
@@ -91,6 +100,42 @@ export default function Drivers() {
             ))}
           </Select>
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!bridge || !bridge.ok || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport('drivers', {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    previousProfit: bridge && bridge.ok ? bridge.from : null,
+                    currentProfit: bridge && bridge.ok ? bridge.to : null,
+                    change: bridge && bridge.ok ? bridge.change : null,
+                    closes: !!(bridge && bridge.ok && bridge.closes),
+                    state: bridge && bridge.ok ? 'complete' : 'none',
+                    effects: bridge && bridge.ok
+                      ? bridge.effects.map((e) => ({
+                          label:
+                            e.id === 'volume'
+                              ? (lang === 'ar' ? 'الإيراد والحجم' : 'Revenue and volume')
+                              : e.id === 'margin'
+                                ? (lang === 'ar' ? 'هامش المساهمة' : 'Contribution margin')
+                                : (lang === 'ar' ? 'التكلفة الثابتة والمركزية' : 'Fixed and central cost'),
+                          amount: e.amount,
+                        }))
+                      : [],
+                  }, lang)
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+
         </div>
       </PageIntro>
 

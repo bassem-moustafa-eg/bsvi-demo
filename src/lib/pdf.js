@@ -43,20 +43,24 @@ const fmtMoney = (n, currency = 'EGP') => {
 
 const fmtPct = (n) => (n == null || Number.isNaN(Number(n)) ? '—' : `${Number(n).toFixed(1)}%`)
 
-let fontCache = null
+// The bytes are cached, the embedded font is not: a font embedded in one
+// document cannot be reused in another, and doing so silently maps glyphs to the
+// wrong characters. Each export embeds its own copy from the same bytes.
+let fontBytes = null
 async function loadFonts(pdf) {
-  if (fontCache) return fontCache
-  const [regular, bold] = await Promise.all([
-    fetch('./fonts/IBMPlexSansArabic-Regular.ttf').then((r) => r.arrayBuffer()),
-    fetch('./fonts/IBMPlexSansArabic-SemiBold.ttf').then((r) => r.arrayBuffer()),
-  ])
+  if (!fontBytes) {
+    const [regular, bold] = await Promise.all([
+      fetch('./fonts/IBMPlexSansArabic-Regular.ttf').then((r) => r.arrayBuffer()),
+      fetch('./fonts/IBMPlexSansArabic-SemiBold.ttf').then((r) => r.arrayBuffer()),
+    ])
+    fontBytes = { regular, bold }
+  }
   const latin = await pdf.embedFont(StandardFonts.Helvetica)
-  fontCache = {
-    regular: await pdf.embedFont(regular, { subset: true }),
-    bold: await pdf.embedFont(bold, { subset: true }),
+  return {
+    regular: await pdf.embedFont(fontBytes.regular.slice(0), { subset: true }),
+    bold: await pdf.embedFont(fontBytes.bold.slice(0), { subset: true }),
     latin,
   }
-  return fontCache
 }
 
 /**

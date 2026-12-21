@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { Field, Modal, NoAccess, Notice, Select, TextInput } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -17,6 +19,7 @@ export default function Budget() {
   const { budgets, entries, periodsAvailable, saveBudget, busy } = useCost()
 
   const [period, setPeriod] = useState(periodsAvailable[periodsAvailable.length - 1] || '')
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [branchId, setBranchId] = useState('all')
   const [form, setForm] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -77,6 +80,38 @@ export default function Budget() {
       <PageIntro title={c('cost.bud.title')} subtitle={c('cost.bud.sub')}>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!lines.length || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport('budget', {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    planned: totals.budget,
+                    actual: totals.actual,
+                    difference: totals.variance,
+                    state: 'complete',
+                    rows: lines.map((l) => ({
+                      branch: l.branchId ? ((branches.find((b) => b.id === l.branchId) || {})[lang === 'ar' ? 'nameAr' : 'nameEn'] || l.branchId) : (lang === 'ar' ? 'الشركة' : 'Company'),
+                      category: l.categoryId,
+                      budget: l.amount,
+                      actual: l.actual,
+                      variance: l.variance,
+                      usedPct: l.usedPct,
+                    })),
+                  }, lang)
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+
           <Select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="!py-1.5 !text-[12px]">
             <option value="all">{c('cost.common.allBranches')}</option>
             {(branches || []).map((b) => (

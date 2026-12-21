@@ -3,18 +3,21 @@ import { CheckCircle2, Lock, Unlock } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { Field, Modal, NoAccess, Notice, TextInput } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
 import { CLOSE_STEPS, closingState, round2 } from '../../data/costModel'
 import { Money, PeriodPicker, refuseText, useCostCopy } from '../../components/cost/Parts'
 
 export default function Closing() {
-  const { fmt } = useLocale()
+  const { fmt, lang } = useLocale()
   const c = useCostCopy()
   const { can } = useGovernance()
   const { entries, runs, periods, periodsAvailable, companyFor, savePeriod, busy } = useCost()
 
   const [period, setPeriod] = useState(periodsAvailable[periodsAvailable.length - 1] || '')
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [notice, setNotice] = useState(null)
   const [reopen, setReopen] = useState(null)
   const [reason, setReason] = useState('')
@@ -93,6 +96,36 @@ export default function Closing() {
       <PageIntro title={c('cost.close.title')} subtitle={c('cost.close.sub')}>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!period || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport('closing', {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    statusLabel: closed ? (lang === 'ar' ? 'مقفلة' : 'Closed') : (lang === 'ar' ? 'مفتوحة' : 'Open'),
+                    doneCount: state.doneCount,
+                    totalSteps: state.totalSteps,
+                    entryCount: state.counts.entries,
+                    state: state.blockers.length ? 'incomplete' : 'complete',
+                    steps: state.steps.map((s) => ({ step: c(`cost.close.step.${s.id}`), done: s.done ? (lang === 'ar' ? 'نعم' : 'Yes') : (lang === 'ar' ? 'لا' : 'No') })),
+                    blockers: state.blockers.map((b) => ({
+                      label: c(`cost.close.blocker.${b.id}`, { n: b.count, amount: fmt.money ? fmt.money(b.amount) : b.amount }),
+                      count: b.count == null ? b.amount : b.count,
+                    })),
+                  }, lang)
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+
           {closed ? (
             <Badge tone="pos">
               <Lock size={11} className="me-1" /> {c('cost.close.closed')}

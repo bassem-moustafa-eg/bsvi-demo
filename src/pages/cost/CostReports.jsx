@@ -3,6 +3,8 @@ import { Printer } from 'lucide-react'
 import { Empty, PageIntro, Panel, Segmented } from '../../components/Ui'
 import { NoAccess, Select } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -12,13 +14,14 @@ import { exportCsv, Money, PeriodPicker, useCostCopy } from '../../components/co
 const STAGES = ['grossRevenue', 'netRevenue', 'cogs', 'grossProfit', 'variableExpenses', 'contributionProfit', 'fixedDirect', 'controllableProfit', 'allocatedCentral', 'operatingProfit', 'financeCosts', 'profitBeforeTax', 'taxProvision', 'netProfit']
 
 export default function CostReports() {
-  const { pick, fmt } = useLocale()
+  const { pick, fmt, lang } = useLocale()
   const c = useCostCopy()
   const { branches } = useData()
   const { can } = useGovernance()
   const { entries, companyFor, pnlFor, periodsAvailable, runs } = useCost()
 
   const [period, setPeriod] = useState(periodsAvailable[periodsAvailable.length - 1] || '')
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [kind, setKind] = useState('company')
   const [branchId, setBranchId] = useState('')
   const printRef = useRef(null)
@@ -84,6 +87,29 @@ export default function CostReports() {
             </Select>
           ) : null}
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!company || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport('company', {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    view: company,
+                    branches: (company.branches || []).map((b) => ({ ...b })),
+                    state: company.allocationComplete ? 'complete' : 'incomplete',
+                  }, lang)
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+
           <button className="btn" onClick={doPrint}>
             <Printer size={13} /> {c('cost.rep.print')}
           </button>

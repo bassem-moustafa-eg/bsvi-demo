@@ -3,6 +3,8 @@ import { Play, Plus } from 'lucide-react'
 import { Badge, Empty, Grid, Kpi, PageIntro, Panel } from '../../components/Ui'
 import { Field, Modal, NoAccess, Notice, Select, TextInput } from '../../components/GovUi'
 import { useLocale } from '../../i18n/LocaleProvider'
+import { FileDown } from 'lucide-react'
+import { exportReport } from '../../data/reportDoc'
 import { useData } from '../../data/DataProvider'
 import { useGovernance } from '../../data/GovernanceProvider'
 import { useCost } from '../../data/CostProvider'
@@ -29,6 +31,7 @@ export default function Allocation() {
   const { rules, runs, entries, saveRule, runAllocation, busy, periodsAvailable } = useCost()
 
   const [period, setPeriod] = useState(month)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [ruleForm, setRuleForm] = useState(null)
   const [runFor, setRunFor] = useState(null)
   const [reason, setReason] = useState('')
@@ -97,6 +100,35 @@ export default function Allocation() {
       <PageIntro title={c('cost.alloc.title')} subtitle={c('cost.alloc.sub')}>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodPicker periods={periodsAvailable} value={period} onChange={setPeriod} label={c('cost.common.period')} />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!periodRuns.length || pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true)
+              try {
+                await exportReport('allocation', {
+                    period,
+                    periodLabel: fmt.monthLabel(period),
+                    company: { en: 'Al Waha Trading', ar: 'الواحة للتجارة' },
+                    state: totals.unallocated > 0.009 ? 'incomplete' : 'complete',
+                    runs: periodRuns.map((r) => ({
+                      rule: lang === 'ar' ? r.ruleNameAr || r.ruleNameEn : r.ruleNameEn || r.ruleNameAr,
+                      driver: r.driver,
+                      pool: r.poolAmount,
+                      allocated: r.allocated,
+                      unallocated: r.unallocated,
+                      status: r.status,
+                    })),
+                  }, lang)
+              } finally {
+                setPdfBusy(false)
+              }
+            }}
+          >
+            <FileDown size={14} /> {lang === 'ar' ? 'تصدير PDF' : 'Export PDF'}
+          </button>
+
           {mayRun ? (
             <button className="btn btn-primary" onClick={() => setRuleForm(emptyRule())}>
               <Plus size={14} /> {c('cost.alloc.newRule')}
