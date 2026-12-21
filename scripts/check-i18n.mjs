@@ -35,15 +35,16 @@ writeFileSync(
     `import { intelCopy } from ${JSON.stringify(join(srcDir, 'i18n/intelCopy.js'))}`,
     `import { workCopy } from ${JSON.stringify(join(srcDir, 'i18n/workCopy.js'))}`,
     `import { costCopy } from ${JSON.stringify(join(srcDir, 'i18n/costCopy.js'))}`,
-    `export { messages, govCopy, intelCopy, workCopy, costCopy }`,
+    `import { copilotCopy } from ${JSON.stringify(join(srcDir, 'i18n/copilotCopy.js'))}`,
+    `export { messages, govCopy, intelCopy, workCopy, costCopy, copilotCopy }`,
   ].join('\n'),
 )
 const outfile = join(dir, 'dicts.mjs')
 esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral', outfile, logLevel: 'silent' })
-const { messages, govCopy, intelCopy, workCopy, costCopy } = await import(outfile)
+const { messages, govCopy, intelCopy, workCopy, costCopy, copilotCopy } = await import(outfile)
 
 const LANGS = ['en', 'ar']
-const localCopies = { govCopy, intelCopy, workCopy, costCopy }
+const localCopies = { govCopy, intelCopy, workCopy, costCopy, copilotCopy }
 const missingIn = (dict, key) => LANGS.filter((l) => !dict[l] || dict[l][key] == null)
 
 /* 2. Walk the source. */

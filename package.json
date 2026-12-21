@@ -13,7 +13,7 @@
     "check:locale": "node scripts/check-locale.mjs",
     "check:saves": "node scripts/check-saves.mjs",
     "check:claims": "node scripts/check-claims.mjs",
-    "test": "node scripts/test-finance.mjs && node scripts/test-cost.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs && node scripts/check-ledger-complete.mjs",
+    "test": "node scripts/test-finance.mjs && node scripts/test-cost.mjs && node scripts/check-transitions.mjs && node scripts/check-claims.mjs && node scripts/check-i18n.mjs && node scripts/check-ledger-complete.mjs && node scripts/test-copilot.mjs",
     "check:saves-anywhere": "node scripts/check-saves-anywhere.mjs",
     "check:ledger": "node scripts/check-ledger-complete.mjs",
     "check:restore": "node scripts/check-restore-offline.mjs",

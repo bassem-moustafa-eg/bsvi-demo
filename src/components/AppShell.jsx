@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import Brand from './Brand'
 import RouteBoundary from './RouteBoundary'
+import CopilotDock from './CopilotDock'
 import { Modal } from './GovUi'
 import { useGovernance } from '../data/GovernanceProvider'
 import { useAuth } from '../auth/AuthProvider'
@@ -1029,6 +1030,7 @@ export default function AppShell() {
             </p>
           </div>
         </main>
+        <CopilotDock />
       </div>
     </div>
   )
