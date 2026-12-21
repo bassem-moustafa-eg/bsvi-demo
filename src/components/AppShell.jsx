@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import SaveStatus from './SaveStatus'
 import { messages } from '../i18n/messages'
 import { sectorById } from '../data/sectorProfiles'
 import { useSectorPref } from '../lib/sectorPref'
@@ -969,6 +970,7 @@ export default function AppShell() {
         <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1420px] px-4 md:px-7 py-5 md:py-7 pb-16 md:pb-10">
             <GuestBanner />
+            <SaveStatus />
             {dataError ? (
               <div className="mb-4 card border-[#f3d4d4] bg-[var(--neg-soft)] px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <span className="text-[11.5px] text-[#b91c1c]">{t('common.loadError')}</span>

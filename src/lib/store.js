@@ -36,6 +36,117 @@ let writes = loadWrites()
 let version = 0        // bumped on every change so hooks re-read
 const listeners = new Map()
 
+/**
+ * Save state per document.
+ *
+ * The browser's copy of a row is an optimistic edit, never proof that the
+ * server accepted it. Every write keeps its real state here until the server
+ * answers, so a screen can say "saved" only after a confirmed response and
+ * "not saved" when it failed. Failed writes keep the user's input and carry
+ * the call that can be retried.
+ */
+const SAVE_TIMEOUT_MS = 20000
+const saves = new Map() // `${collection}:${id}` -> { collection, id, state, reason, at, retry }
+const saveListeners = new Set()
+
+const saveKey = (collection, id) => `${collection}:${id}`
+
+function emitSaves() {
+  for (const fn of saveListeners) { try { fn() } catch { /* a listener must not break the write */ } }
+}
+
+export function subscribeSaves(cb) {
+  saveListeners.add(cb)
+  return { unsubscribe: () => saveListeners.delete(cb) }
+}
+
+/** Every write that has not reached the server yet. */
+export function saveSnapshot() {
+  return [...saves.values()].map(({ collection, id, state, reason, at }) => ({ collection, id, state, reason, at }))
+}
+
+export function failedSaves() {
+  return [...saves.entries()].filter(([, s]) => s.state === 'failed')
+}
+
+export function pendingSaves() {
+  return [...saves.values()].filter((s) => s.state === 'saving')
+}
+
+/** Re-send one failed write. Safe to repeat: the same document id is upserted. */
+export function retrySave(key) {
+  const entry = saves.get(key)
+  if (!entry || !entry.retry) return Promise.resolve({ ok: false, reason: 'unknown' })
+  return entry.retry()
+}
+
+export function retryAllSaves() {
+  return Promise.all(failedSaves().map(([key]) => retrySave(key)))
+}
+
+/** Stop showing a failed write. The local copy stays until the next hydrate. */
+export function dismissSave(key) {
+  saves.delete(key)
+  emitSaves()
+}
+
+function setSave(collection, id, state, reason, retry) {
+  const key = saveKey(collection, id)
+  if (state === 'saved') {
+    saves.delete(key)
+    emitSaves()
+    return
+  }
+  saves.set(key, { collection, id, state, reason: reason || null, at: Date.now(), retry: retry || null })
+  emitSaves()
+}
+
+/** Which of the states a failed call is: the message the user will see depends on it. */
+export function classifySaveError(err) {
+  const code = String((err && (err.code ?? err.status)) ?? '')
+  const message = String((err && (err.message || err.error_description || err.error)) || '')
+  if (code === 'TIMEOUT') return 'timeout'
+  if (code === '401' || code === 'PGRST301' || /jwt|token.*expir|invalid authentication|not signed in/i.test(message)) return 'auth'
+  if (code === '42501' || /row-level security|permission denied/i.test(message)) return 'permission'
+  if (code === '23505' || /duplicate key|already exists/i.test(message)) return 'conflict'
+  if (code === '23502' || code === '23514' || code === '22P02' || /violates not-null|violates check|invalid input syntax/i.test(message)) return 'validation'
+  if (/failed to fetch|networkerror|network request failed|load failed|econnrefused|enotfound/i.test(message)) return 'network'
+  return 'unknown'
+}
+
+/** A write that never answers is a failure, not a permanent "saving". */
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      const err = new Error('TIMEOUT')
+      err.code = 'TIMEOUT'
+      reject(err)
+    }, ms)
+    Promise.resolve(promise).then(
+      (value) => { if (!settled) { settled = true; clearTimeout(timer); resolve(value) } },
+      (err) => { if (!settled) { settled = true; clearTimeout(timer); reject(err) } },
+    )
+  })
+}
+
+/** Carry the save promise on the row without letting it reach a stored payload. */
+function withSave(row, promise) {
+  if (row && typeof row === 'object') {
+    try { Object.defineProperty(row, '__save', { value: promise, enumerable: false, configurable: true }) } catch { /* frozen row */ }
+  }
+  return row
+}
+
+/** Resolve the real outcome of a row this module returned. */
+export async function saveOutcome(row) {
+  const promise = row && row.__save
+  if (!promise) return { ok: true, skipped: true }
+  return promise
+}
+
 function loadWrites() {
   try {
     const raw = localStorage.getItem(WRITES_KEY)
@@ -191,14 +302,51 @@ function write(collection, id, entry) {
   writes[collection][id] = entry
   persistWrites()
   emit(collection)
-  if (backendEnabled) {
-    const scope = { branchId: entry?.data?.branchId || entry?.data?.scopeBranchId || null }
-    if (entry.deleted) {
-      backendDelete(collection, id).catch(() => {})
-    } else {
-      backendUpsert(collection, id, entry.data, scope).catch(() => {})
-    }
+
+  // A build without a server keeps its edits locally and says so; there is no
+  // server answer to wait for, so it is not reported as a failed save.
+  if (!backendEnabled) return Promise.resolve({ ok: true, local: true })
+
+  const docScope = { branchId: entry?.data?.branchId || entry?.data?.scopeBranchId || null }
+  const send = () => {
+    setSave(collection, id, 'saving')
+    const call = entry.deleted
+      ? backendDelete(collection, id)
+      : backendUpsert(collection, id, entry.data, docScope)
+    return withTimeout(call, SAVE_TIMEOUT_MS).then(
+      () => {
+        setSave(collection, id, 'saved')
+        return { ok: true }
+      },
+      (err) => {
+        const reason = classifySaveError(err)
+        // The failed write stays here with its own call, so a retry re-sends the
+        // same document id: an upsert, never a second row.
+        setSave(collection, id, 'failed', reason, send)
+        return { ok: false, reason }
+      },
+    )
   }
+  return send()
+}
+
+function pruneConfirmedWrites(records) {
+  const onServer = new Set()
+  for (const rec of records || []) {
+    if (rec && rec.collection && rec.doc_id != null) onServer.add(`${rec.collection}:${rec.doc_id}`)
+  }
+  let changed = false
+  for (const [collection, docs] of Object.entries(writes)) {
+    for (const id of Object.keys(docs)) {
+      const state = saves.get(saveKey(collection, id))
+      if (state && (state.state === 'failed' || state.state === 'saving')) continue
+      if (!onServer.has(`${collection}:${id}`)) continue
+      delete docs[id]
+      changed = true
+    }
+    if (!Object.keys(docs).length) { delete writes[collection]; changed = true }
+  }
+  if (changed) persistWrites()
 }
 
 /** Replace the in-memory rows with everything the server returned for this account. */
@@ -218,6 +366,10 @@ export function hydrate(records) {
     next[rec.collection].push(row)
   }
   rows = next
+  // A local edit that the server now holds is no longer a local edit: drop it so
+  // it cannot shadow the server's row. Failed and still-pending writes stay, so
+  // the user's unsaved input is never thrown away by a refresh.
+  pruneConfirmedWrites(records)
   version += 1
   for (const name of Object.keys(next)) emit(name)
   emit('*')
@@ -228,15 +380,13 @@ export function hydrate(records) {
 
 export function insert(collection, data, id) {
   const row = { ...data, id: id || data.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` }
-  write(collection, row.id, { data: row })
-  return row
+  return withSave(row, write(collection, row.id, { data: row }))
 }
 
 export function update(collection, id, patch) {
   const existing = get(collection, id) || {}
   const next = { ...existing, ...patch, id }
-  write(collection, id, { data: next })
-  return next
+  return withSave(next, write(collection, id, { data: next }))
 }
 
 export function upsert(collection, data, id) {
@@ -245,7 +395,7 @@ export function upsert(collection, data, id) {
 }
 
 export function remove(collection, id) {
-  write(collection, id, { deleted: true })
+  return withSave({ id }, write(collection, id, { deleted: true }))
 }
 
 export function subscribe(collection, cb) {

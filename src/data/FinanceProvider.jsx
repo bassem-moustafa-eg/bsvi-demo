@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { db } from '../lib/db'
 import { supabase, backendRecords } from '../lib/backend'
-import { hydrate } from '../lib/store'
+import { hydrate, saveOutcome, classifySaveError } from '../lib/store'
 import { storage } from '../lib/storage'
 import { useLiveShared } from '../lib/useLive'
 import { useGovernance } from './GovernanceProvider'
@@ -163,6 +163,15 @@ export function FinanceProvider({ children }) {
 
   // ── records ──────────────────────────────────────────────
 
+  /**
+   * A write is reported as done only when the server confirmed it. The local
+   * copy stays, the form keeps its values, and the caller shows the reason.
+   */
+  const unsaved = useCallback((reason) => ({
+    ok: false,
+    error: { code: 'notSaved', vars: { reason: reason || 'unknown' } },
+  }), [])
+
   const saveEntry = useCallback(
     async (draft) => {
       const perm = draft.id ? 'financial.enter' : 'financial.enter'
@@ -203,7 +212,8 @@ export function FinanceProvider({ children }) {
             updatedByNameAr: me.nameAr || '',
             version: (existing.version || 1) + 1,
           }
-          await db.updateShared(COLLECTIONS.entries, draft.id, patch)
+          const outcome = await saveOutcome(db.updateShared(COLLECTIONS.entries, draft.id, patch))
+          if (!outcome.ok) return unsaved(outcome.reason)
           await audit('finance.entry_updated', 'financial_entry', draft.id, `draft updated (v${patch.version})`)
           entriesQ.refetch?.()
           return { ok: true, id: draft.id, ref: existing.ref }
@@ -226,17 +236,18 @@ export function FinanceProvider({ children }) {
           reportingAmount: reportingAmount(draft),
           demo: true,
         }
-        await db.insertShared(COLLECTIONS.entries, row, id, DEMO_WRITE)
+        const created = await saveOutcome(db.insertShared(COLLECTIONS.entries, row, id, DEMO_WRITE))
+        if (!created.ok) return unsaved(created.reason)
         await audit('finance.entry_created', 'financial_entry', id, `${ref} draft recorded`)
         entriesQ.refetch?.()
         return { ok: true, id, ref }
       } catch (err) {
-        return { ok: false, error: { code: 'write', message: err.message } }
+        return unsaved(classifySaveError(err))
       } finally {
         setBusy(false)
       }
     },
-    [can, me, inScope, entries, audit, entriesQ],
+    [can, me, inScope, entries, audit, entriesQ, unsaved],
   )
 
   const saveOperational = useCallback(
@@ -251,11 +262,12 @@ export function FinanceProvider({ children }) {
           const existing = operational.find((e) => e.id === draft.id)
           if (!existing) return refuse('missing')
           if (existing.status !== 'draft' && existing.status !== 'returned') return refuse('locked')
-          await db.updateShared(COLLECTIONS.operational, draft.id, {
+          const outcome = await saveOutcome(db.updateShared(COLLECTIONS.operational, draft.id, {
             ...draft,
             updatedAt: now,
             version: (existing.version || 1) + 1,
-          })
+          }))
+          if (!outcome.ok) return unsaved(outcome.reason)
           await audit('finance.operational_updated', 'operational_entry', draft.id, 'draft updated')
           opsQ.refetch?.()
           return { ok: true, id: draft.id, ref: existing.ref }
@@ -277,17 +289,18 @@ export function FinanceProvider({ children }) {
           history: [{ action: 'draft', by: me.id, byNameEn: me.nameEn || '', at: now }],
           demo: true,
         }
-        await db.insertShared(COLLECTIONS.operational, row, id, DEMO_WRITE)
+        const created = await saveOutcome(db.insertShared(COLLECTIONS.operational, row, id, DEMO_WRITE))
+        if (!created.ok) return unsaved(created.reason)
         await audit('finance.operational_created', 'operational_entry', id, `${ref} draft recorded`)
         opsQ.refetch?.()
         return { ok: true, id, ref }
       } catch (err) {
-        return { ok: false, error: { code: 'write', message: err.message } }
+        return unsaved(classifySaveError(err))
       } finally {
         setBusy(false)
       }
     },
-    [can, me, inScope, operational, audit, opsQ],
+    [can, me, inScope, operational, audit, opsQ, unsaved],
   )
 
   // ── workflow ─────────────────────────────────────────────
@@ -391,13 +404,14 @@ export function FinanceProvider({ children }) {
         if (actionId === 'post') patch.postedAt = now
         if (attestation) patch.attestation = attestation
 
-        await db.updateShared(COLLECTIONS.entries, entry.id, patch)
+        const moved = await saveOutcome(db.updateShared(COLLECTIONS.entries, entry.id, patch))
+        if (!moved.ok) return unsaved(moved.reason)
 
         // Reversal: a linked offsetting record. The original is never rewritten.
         if (actionId === 'reverse') {
           const revId = `fe-${Date.now().toString(36)}-rev`
           const revRef = `${entry.ref}-R`
-          await db.insertShared(
+          const reversal = await saveOutcome(await db.insertShared(
             COLLECTIONS.entries,
             {
               ...entry,
@@ -419,7 +433,8 @@ export function FinanceProvider({ children }) {
             },
             revId,
             DEMO_WRITE,
-          )
+          ))
+          if (!reversal.ok) return unsaved(reversal.reason)
           await audit('finance.entry_reversed', 'financial_entry', entry.id, `reversal ${revRef} linked`)
         }
 
