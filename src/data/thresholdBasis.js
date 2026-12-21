@@ -18,12 +18,12 @@ export const SOURCE_NAMES = {
     ar: 'CGAP — معدل التحصيل',
   },
   'https://www.mfw4a.org/sites/default/files/resources/The_Microfinance_Business_model_Enduring_Subsidy_and_Modest_Profit.pdf': {
-    en: 'CGAP microfinance business model',
-    ar: 'CGAP — نموذج عمل التمويل الأصغر',
+    en: 'World Bank WPS7786 on the microfinance business model',
+    ar: 'البنك الدولي WPS7786 — نموذج عمل التمويل الأصغر',
   },
   'https://whipplewood.com/insights/financial-benchmarks-for-restaurants/': {
-    en: 'National Restaurant Association 2026',
-    ar: 'الجمعية الوطنية للمطاعم 2026',
+    en: 'WhippleWood benchmarks, on National Restaurant Association 2026 data',
+    ar: 'WhippleWood — معايير المطاعم وفق بيانات الجمعية الوطنية 2026',
   },
   'https://www.bakertilly.com/insights/prime-cost-target-tips': {
     en: 'Baker Tilly prime cost targets',
@@ -54,8 +54,8 @@ export const SOURCE_NAMES = {
     ar: 'ECR أوروبا — توافر الرفوف',
   },
   'https://manufacturing-today.com/news/operations/': {
-    en: 'World-class manufacturing benchmarks',
-    ar: 'معايير التصنيع العالمية',
+    en: 'Manufacturing Today on operational excellence',
+    ar: 'Manufacturing Today — التميز التشغيلي',
   },
   'https://kpmg.com/us/en/articles/2026/perfect-order-performance.html': {
     en: 'KPMG on perfect order performance',
@@ -66,8 +66,8 @@ export const SOURCE_NAMES = {
     ar: 'APQC — أداء الطلب الكامل',
   },
   'https://www.greenbaywi.gov/DocumentCenter/View/3192/Standards-Policy---Performance-Standards-PDF': {
-    en: 'FTA transit service standards',
-    ar: 'FTA — معايير خدمة النقل',
+    en: 'Green Bay Metro service standards, set under FTA Circular 4702.1b',
+    ar: 'معايير خدمة Green Bay Metro وفق تعميم FTA 4702.1b',
   },
   'https://autorite-transports.fr/wp-content/uploads/2024/06/pr-report-on-coach-services-in-2023-06-2024-1.pdf': {
     en: 'French transport regulator 2023',
