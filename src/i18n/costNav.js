@@ -14,6 +14,8 @@ export const costNav = {
     'nav.costCompany': 'Company profitability',
     'nav.costAllocation': 'Cost allocation',
     'nav.costAnalysis': 'Expense & profit analysis',
+    'nav.costCentral': 'Central & recurring',
+    'nav.costFinanceTax': 'Finance & tax',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
@@ -23,6 +25,8 @@ export const costNav = {
     'nav.costCompany': 'ربحية الشركة',
     'nav.costAllocation': 'توزيع التكاليف',
     'nav.costAnalysis': 'تحليل المصروفات والربح',
+    'nav.costCentral': 'المصروفات المركزية والمتكررة',
+    'nav.costFinanceTax': 'التمويل والضرائب',
   },
 }
 

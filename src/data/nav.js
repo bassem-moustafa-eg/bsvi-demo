@@ -100,6 +100,8 @@ export const NAV = [
       { id: 'costCompany', path: '/cost/company', icon: Landmark, live: true },
       { id: 'costAllocation', path: '/cost/allocation', icon: Share2, live: true },
       { id: 'costAnalysis', path: '/cost/analysis', icon: PieChart, live: true },
+      { id: 'costCentral', path: '/cost/central', icon: Landmark, live: true },
+      { id: 'costFinanceTax', path: '/cost/finance-tax', icon: Receipt, live: true },
     ],
   },
   {
