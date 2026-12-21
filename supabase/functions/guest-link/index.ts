@@ -4,7 +4,16 @@
 // it working rather than only hiding it from the list.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const GUEST_EMAIL = 'guest.viewer@pvm.demo'
+// One guest identity per link, carrying the company the link belongs to.
+//
+// A single shared identity cannot say which company a session was minted for,
+// so the database could only ask "does any company have a live link?" — and with
+// two live links, any session read both companies. The identity is now derived
+// from the link, and the company travels in app_metadata, which the policies read
+// from the token. `guest.viewer@pvm.demo` is kept for sessions minted before
+// this change; it carries no company and keeps the older, wider rule.
+const LEGACY_GUEST_EMAIL = 'guest.viewer@pvm.demo'
+const guestEmailFor = (linkId: string) => `guest+${linkId}@pvm.demo`
 
 const svc = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -20,14 +29,30 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-async function ensureGuest() {
-  const { data } = await svc.auth.admin.listUsers({ page: 1, perPage: 200 })
-  const found = (data?.users || []).find((u) => u.email === GUEST_EMAIL)
-  if (found) return found.id
+/**
+ * The guest account for one link, created once and reused. The company it may
+ * read is stamped into app_metadata, which is the part of the token a client
+ * cannot change: user_metadata would be editable by the session itself.
+ */
+async function ensureGuest(email: string, tenantId: string | null) {
+  const { data } = await svc.auth.admin.listUsers({ page: 1, perPage: 1000 })
+  const found = (data?.users || []).find((u) => u.email === email)
+  if (found) {
+    // Keep the stamp current: a link moved to another company must not keep
+    // reading the old one.
+    const stamped = (found.app_metadata as Record<string, unknown> | undefined)?.tenant_id ?? null
+    if ((stamped || null) !== (tenantId || null)) {
+      await svc.auth.admin.updateUserById(found.id, {
+        app_metadata: { ...(found.app_metadata || {}), guest: true, tenant_id: tenantId },
+      })
+    }
+    return found.id
+  }
   const { data: made, error } = await svc.auth.admin.createUser({
-    email: GUEST_EMAIL,
+    email,
     email_confirm: true,
     password: crypto.randomUUID() + crypto.randomUUID(),
+    app_metadata: { guest: true, tenant_id: tenantId },
     user_metadata: { full_name: 'Guest Viewer', guest: true },
   })
   if (error) throw error
@@ -51,7 +76,7 @@ Deno.serve(async (req) => {
 
   const { data: link, error: readErr } = await svc
     .from('guest_links')
-    .select('id, token, expires_at, revoked, opens')
+    .select('id, token, tenant_id, expires_at, revoked, opens')
     .eq('token', token)
     .maybeSingle()
 
@@ -67,12 +92,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const uid = await ensureGuest()
+    const email = link.tenant_id ? guestEmailFor(String(link.id)) : LEGACY_GUEST_EMAIL
+    const uid = await ensureGuest(email, link.tenant_id ? String(link.tenant_id) : null)
     if (!uid) return reply({ error: 'GUEST_UNAVAILABLE' }, 500)
 
     const { data: made, error } = await svc.auth.admin.generateLink({
       type: 'magiclink',
-      email: GUEST_EMAIL,
+      email,
     })
     if (error) return reply({ error: 'LINK_MINT_FAILED', detail: error.message }, 500)
 
@@ -85,7 +111,7 @@ Deno.serve(async (req) => {
       .eq('id', link.id)
 
     return reply({
-      email: GUEST_EMAIL,
+      email,
       token_hash: hashed,
       expires_at: link.expires_at,
       link_id: link.id,
