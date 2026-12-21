@@ -20,6 +20,7 @@ export const costNav = {
     'nav.costClosing': 'Period closing',
     'nav.costDrivers': 'Why profit moved',
     'nav.costReports': 'Financial reports',
+    'nav.costGeo': 'Geographic register',
   },
   ar: {
     'nav.section.cost': 'الربحية والتكلفة',
@@ -35,6 +36,7 @@ export const costNav = {
     'nav.costClosing': 'إقفال الفترة',
     'nav.costDrivers': 'لماذا تغير الربح',
     'nav.costReports': 'التقارير المالية',
+    'nav.costGeo': 'الدليل الجغرافي',
   },
 }
 

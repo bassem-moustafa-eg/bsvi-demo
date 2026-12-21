@@ -106,6 +106,7 @@ export const NAV = [
       { id: 'costClosing', path: '/cost/closing', icon: ClipboardCheck, live: true },
       { id: 'costDrivers', path: '/cost/drivers', icon: TrendingUp, live: true },
       { id: 'costReports', path: '/cost/reports', icon: FileText, live: true },
+      { id: 'costGeo', path: '/cost/geo', icon: MapPin, live: true },
     ],
   },
   {
