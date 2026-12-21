@@ -206,7 +206,7 @@ export default function CentralExpenses() {
                       <td className="text-end num">
                         <Money value={r.grossAmount} />
                       </td>
-                      <td className="text-[var(--muted)]">{c(`cost.common.status`)}: {r.status}</td>
+                      <td className="text-[var(--muted)]"><Badge tone={r.status === 'posted' ? 'pos' : r.status === 'draft' ? 'neutral' : 'warn'}>{c(`cost.common.st.${r.status}`)}</Badge></td>
                     </tr>
                   )
                 })}

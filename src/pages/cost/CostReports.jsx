@@ -11,6 +11,12 @@ import { useCost } from '../../data/CostProvider'
 import { categoryById, expenseLayer, expenseTotals, round2 } from '../../data/costModel'
 import { exportCsv, Money, PeriodPicker, useCostCopy } from '../../components/cost/Parts'
 
+const STAGE_KEY = {
+  grossRevenue: 'grossRevenue', netRevenue: 'netRevenue', cogs: 'cogs', grossProfit: 'gross', variableExpenses: 'variable',
+  contributionProfit: 'contribution', fixedDirect: 'fixed', controllableProfit: 'controllable', allocatedCentral: 'central',
+  operatingProfit: 'operating', financeCosts: 'finance', profitBeforeTax: 'pbt', taxProvision: 'tax', netProfit: 'net',
+}
+
 const STAGES = ['grossRevenue', 'netRevenue', 'cogs', 'grossProfit', 'variableExpenses', 'contributionProfit', 'fixedDirect', 'controllableProfit', 'allocatedCentral', 'operatingProfit', 'financeCosts', 'profitBeforeTax', 'taxProvision', 'netProfit']
 
 export default function CostReports() {
@@ -53,7 +59,7 @@ export default function CostReports() {
 
   const branchRow = (b) => (
     <tr key={b.branchId}>
-      <td className="text-[var(--ink)]">{b.code ? <span className="text-[10.5px] text-[var(--muted)] me-2">{b.code}</span> : null}{pick(b, 'branchName')}</td>
+      <td className="whitespace-nowrap text-[var(--ink)]">{b.code ? <span className="text-[10.5px] text-[var(--muted)] me-2">{b.code}</span> : null}{pick(b, 'branchName')}</td>
       {STAGES.map((s) => (
         <td key={s} className="text-end num">
           <Money value={b[s]} />
@@ -134,7 +140,7 @@ export default function CostReports() {
                   <tr>
                     <th>{c('cost.common.branch')}</th>
                     {STAGES.map((s) => (
-                      <th key={s} className="text-end">{c(`cost.pnl.stage.${s}`)}</th>
+                      <th key={s} className="text-end">{c(`cost.pnl.stage.${STAGE_KEY[s] || s}`)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -170,7 +176,7 @@ export default function CostReports() {
               <tbody>
                 {STAGES.map((s) => (
                   <tr key={s}>
-                    <td className="text-[var(--ink-soft)]">{c(`cost.pnl.stage.${s}`)}</td>
+                    <td className="text-[var(--ink-soft)]">{c(`cost.pnl.stage.${STAGE_KEY[s] || s}`)}</td>
                     <td className="text-end num">
                       <Money value={branch[s]} />
                     </td>
