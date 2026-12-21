@@ -1024,6 +1024,16 @@ export default function AppShell() {
                 {t('nav.about')}
               </a>
               <span aria-hidden>·</span>
+              <a
+                href="https://bsvi-technology.github.io/"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:underline"
+                title={t('common.companySite')}
+              >
+                {t('common.companySite')}
+              </a>
+              <span aria-hidden>·</span>
               <span className="num" dir="ltr">
                 {lang === 'ar' ? 'ع' : 'EN'}
               </span>

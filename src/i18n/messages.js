@@ -435,6 +435,7 @@ export const messages = {
     'common.about': 'About this release',
     'common.aboutBody':
       'This release delivers the PVM platform foundation — design system, bilingual shell, organizational hierarchy, demo dataset and the first working intelligence modules. Modules marked “Planned” are not built yet and are labelled as such everywhere.',
+    'common.companySite': 'BSVI Technology',
     'common.footer': 'PVM · Profit Visibility & Decision Intelligence · Demo environment',
     'common.accountHint':
       'This demo runs on fictional public data. Sign in with your Whacka ID to keep your own session across devices.',
@@ -2934,6 +2935,7 @@ export const messages = {
     'common.about': 'عن هذا الإصدار',
     'common.aboutBody':
       'يقدّم هذا الإصدار أساس منصة PVM: نظام التصميم، واجهة ثنائية اللغة، الهيكل التنظيمي، مجموعة البيانات التجريبية، وأول وحدات الذكاء التحليلي العاملة. الوحدات المعلَّمة بـ«قيد التطوير» لم تُبنَ بعد ويُشار إليها بوضوح في كل مكان.',
+    'common.companySite': 'BSVI Technology',
     'common.footer': 'PVM · رؤية الأرباح وذكاء القرار · بيئة تجريبية',
     'common.accountHint':
       'يعمل هذا العرض على بيانات تجريبية عامة. سجّل الدخول بحساب Whacka للاحتفاظ بجلستك على كل أجهزتك.',

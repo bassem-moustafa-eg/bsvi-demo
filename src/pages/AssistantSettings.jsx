@@ -28,7 +28,7 @@ export default function AssistantSettings() {
   const { can, superAdmin, me } = useGovernance()
   const { settings, loading, saving, setEnabled } = useAiSettings()
 
-  const [enabled, setEnabled] = useState(true)
+  const [enabled, setEnabledState] = useState(true)
   const [provider, setProvider] = useState(DEFAULT_SETTINGS.provider)
   const [model, setModel] = useState(DEFAULT_SETTINGS.model)
   const [notice, setNotice] = useState(null)
@@ -39,7 +39,7 @@ export default function AssistantSettings() {
 
   useEffect(() => {
     if (loading) return
-    setEnabled(settings.providerEnabled !== false)
+    setEnabledState(settings.providerEnabled !== false)
     setProvider(settings.provider || DEFAULT_SETTINGS.provider)
     setModel(settings.model || DEFAULT_SETTINGS.model)
     setDirty(false)
@@ -98,7 +98,7 @@ export default function AssistantSettings() {
                 className="mt-0.5"
                 checked={enabled}
                 onChange={(e) => {
-                  setEnabled(e.target.checked)
+                  setEnabledState(e.target.checked)
                   setDirty(true)
                 }}
               />

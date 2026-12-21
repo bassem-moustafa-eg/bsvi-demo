@@ -56,8 +56,8 @@ const PROVIDERS: Provider[] = [
     url: 'https://openrouter.ai/api/v1/chat/completions',
     keyEnv: 'OPENROUTER_API_KEY',
     headers: {
-      'HTTP-Referer': 'https://bassem-moustafa-eg.github.io/bsvi-demo/',
-      'X-Title': 'BSVI Demo',
+      'HTTP-Referer': 'https://bsvi-technology.github.io/pvm/',
+      'X-Title': 'PVM by BSVI Technology',
     },
     // Ordered by measured time to first token on a real question, fastest first.
     // The reasoning models need a low effort budget or they spend the whole

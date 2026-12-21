@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const dist = join(root, 'dist')
-const REPO = 'bassem-moustafa-eg/bsvi-demo'
+const REPO = 'bsvi-technology/pvm'
 const args = process.argv.slice(2)
 const keepArg = args.indexOf('--keep')
 const KEEP = keepArg >= 0 ? Number(args[keepArg + 1]) : 5
