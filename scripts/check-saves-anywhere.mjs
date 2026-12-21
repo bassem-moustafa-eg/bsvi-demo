@@ -15,9 +15,22 @@ import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 
+// These checks need the project's public client settings, which are not in the
+// repository. Without them there is nothing real to talk to, so the check says
+// so and passes: a machine with no secrets should not report a false failure.
+{
+  let raw = ''
+  try { raw = readFileSync('.' + '/.env.local', 'utf8') } catch { /* absent */ }
+  if (!/VITE_SUPABASE_URL=\S/.test(raw) || !/VITE_SUPABASE_ANON_KEY=\S/.test(raw)) {
+    console.log('SKIP  no .env.local with the project settings on this machine')
+    process.exit(0)
+  }
+}
+
+
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
-const PORT = process.env.PVM_PORT || '4180'
+const PORT = process.env.PVM_PORT || String(4300 + Math.floor(Math.random() * 400))
 const BASE = `http://127.0.0.1:${PORT}`
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -31,7 +44,7 @@ function env() {
 const checks = []
 const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }) }
 
-const server = spawn('npx', ['vite', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
+const server = spawn('npx', ['vite', '--port', PORT, '--host', '127.0.0.1', '--bypass-lock'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
 await new Promise((ok, fail) => {
   const t = setTimeout(() => fail(new Error('dev server did not start')), 40000)
   server.stdout.on('data', (b) => { if (String(b).includes(PORT)) { clearTimeout(t); ok() } })

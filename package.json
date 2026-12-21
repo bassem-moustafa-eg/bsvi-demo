@@ -17,7 +17,8 @@
     "check:saves-anywhere": "node scripts/check-saves-anywhere.mjs",
     "check:ledger": "node scripts/check-ledger-complete.mjs",
     "check:restore": "node scripts/check-restore-offline.mjs",
-    "check:render": "node scripts/check-routes-render.mjs"
+    "check:render": "node scripts/check-routes-render.mjs",
+    "publish": "node scripts/publish.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
