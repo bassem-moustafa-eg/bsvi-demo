@@ -1,0 +1,26 @@
+/**
+ * Sidebar labels for the profitability and cost section.
+ * The shell resolves a section label as t(`nav.section.<id>`) and an item as
+ * t(`nav.<id>`), so these keys join the main dictionary like the rest.
+ */
+import { messages } from './messages'
+
+export const costNav = {
+  en: {
+    'nav.section.cost': 'Profitability & cost',
+    'nav.costCenters': 'Cost centres',
+    'nav.costExpenses': 'Expense register',
+    'nav.costBranch': 'Branch profitability',
+  },
+  ar: {
+    'nav.section.cost': 'الربحية والتكلفة',
+    'nav.costCenters': 'مراكز التكلفة',
+    'nav.costExpenses': 'سجل المصروفات',
+    'nav.costBranch': 'ربحية الفرع',
+  },
+}
+
+Object.assign(messages.en, costNav.en)
+Object.assign(messages.ar, costNav.ar)
+
+export default costNav

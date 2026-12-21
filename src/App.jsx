@@ -5,11 +5,13 @@ import { ThemeProvider } from './theme/ThemeProvider'
 import './i18n/extra'
 import './i18n/late'
 import './i18n/bsviPlus'
+import './i18n/costNav'
 import { useAuth } from './auth/AuthProvider'
 import { DataProvider } from './data/DataProvider'
 import { GovernanceProvider } from './data/GovernanceProvider'
 import { MembershipProvider } from './data/MembershipProvider'
 import { FinanceProvider } from './data/FinanceProvider'
+import { CostProvider } from './data/CostProvider'
 import { WorkProvider } from './data/WorkProvider'
 import { IntelProvider } from './data/IntelProvider'
 import { SectorProvider } from './data/SectorProvider'
@@ -84,6 +86,9 @@ import Digest from './pages/Digest'
 import Register from './pages/Register'
 import Benchmarking from './pages/Benchmarking'
 import ScenarioSimulator from './pages/ScenarioSimulator'
+import CostCenters from './pages/cost/CostCenters'
+import CostExpenses from './pages/cost/Expenses'
+import CostBranchProfit from './pages/cost/BranchProfit'
 
 import SetPassword from './pages/SetPassword'
 
@@ -105,6 +110,7 @@ function Workspace() {
       <GovernanceProvider>
         <MembershipProvider>
           <FinanceProvider>
+            <CostProvider>
             <WorkProvider>
               <IntelProvider>
                 <Routes>
@@ -184,6 +190,9 @@ function Workspace() {
                     <Route path="finance/budgets" element={<FinanceBudgets />} />
                     <Route path="finance/reports" element={<FinanceReports />} />
                     <Route path="finance/audit" element={<FinanceAudit />} />
+                    <Route path="cost/centers" element={<CostCenters />} />
+                    <Route path="cost/expenses" element={<CostExpenses />} />
+                    <Route path="cost/branch" element={<CostBranchProfit />} />
                     <Route path="about" element={<About />} />
                     <Route path="platform" element={<Platform />} />
                     <Route path="*" element={<ModulePage />} />
@@ -191,6 +200,7 @@ function Workspace() {
                 </Routes>
               </IntelProvider>
             </WorkProvider>
+            </CostProvider>
           </FinanceProvider>
         </MembershipProvider>
       </GovernanceProvider>

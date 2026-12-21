@@ -92,6 +92,14 @@ export const NAV = [
     ],
   },
   {
+    id: 'cost',
+    items: [
+      { id: 'costCenters', path: '/cost/centers', icon: Building2, live: true },
+      { id: 'costExpenses', path: '/cost/expenses', icon: Receipt, live: true },
+      { id: 'costBranch', path: '/cost/branch', icon: Wallet, live: true },
+    ],
+  },
+  {
     id: 'access',
     items: [
       { id: 'members', path: '/admin/members', icon: Users, live: true },
