@@ -376,7 +376,8 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => null)
     const { messages, question, lang } = buildMessages(body)
-    if (!question || !body?.context) return json({ error: 'missing_question_or_context' }, 400)
+    // A reword request carries the computed answer instead of the packet.
+    if (!question || (!body?.context && !body?.reword)) return json({ error: 'missing_question_or_context' }, 400)
 
     // ── Owner-only probe: time each candidate on the same real question. ──
     if (body?.probe === true) {
