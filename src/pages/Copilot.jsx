@@ -264,7 +264,7 @@ export default function Copilot() {
         engine = res.done.model || 'model'
         setQuota(res.done.quota || null)
         const parsed = parseAnswer(res.text)
-        const structured = parsed.ok
+        let structured = parsed.ok
           ? {
               headline: parsed.headline,
               why: parsed.why,
@@ -275,6 +275,19 @@ export default function Copilot() {
             }
           : null
         if (structured) structured.sourceLine = computedSource(structured.rows, t, fmt)
+        // The model rewords the answer; it does not replace the evidence. When
+        // it returns prose, the table, the period, the source and the data state
+        // still come from the computed answer, so nothing a reader checks by
+        // disappears because the wording changed.
+        if (!structured && pre) {
+          structured = {
+            kind: 'evidence',
+            rows: pre.rows || [],
+            sourceLine: computedSource(pre.rows, t, fmt),
+            period: String(packet?.period || ''),
+            state: String(packet?.dataState || packet?.note || ''),
+          }
+        }
         setLast({ text: res.text, streaming: false, pending: false, intent: 'ai', engine: res.done.model, structured })
       } else {
         outcome = res.failure?.code === 'quota_exhausted' ? 'rate_limited' : 'unavailable'
@@ -421,8 +434,12 @@ export default function Copilot() {
                 >
                   {m.structured ? (
                     <div className="space-y-2.5">
-                      <p className="text-[13px] font-semibold leading-snug text-[var(--navy)]">{m.structured.headline}</p>
-                      {m.structured.why ? (
+                      {m.structured.kind === 'evidence' ? (
+                        <p className="text-[12.5px] leading-relaxed text-[var(--ink)]">{m.text}</p>
+                      ) : (
+                        <p className="text-[13px] font-semibold leading-snug text-[var(--navy)]">{m.structured.headline}</p>
+                      )}
+                      {m.structured.kind !== 'evidence' && m.structured.why ? (
                         <p className="text-[12px] leading-relaxed text-[var(--ink)]">{m.structured.why}</p>
                       ) : null}
                       {m.structured.rows?.length ? (
@@ -452,6 +469,11 @@ export default function Copilot() {
                       {m.structured.kind === 'computed' ? (
                         <p className="rounded-md bg-[var(--neutral-soft)] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-[var(--ink-soft)]">
                           {m.structured.provisional ? t('copilot.provisionalNote') : t('copilot.computedNote')}
+                        </p>
+                      ) : null}
+                      {m.structured.period || m.structured.state ? (
+                        <p className="text-[10.5px] text-[var(--muted)]">
+                          {[m.structured.period, m.structured.state].filter(Boolean).join(' · ')}
                         </p>
                       ) : null}
                       {m.structured.sourceLine ? (
