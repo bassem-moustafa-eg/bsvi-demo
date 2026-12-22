@@ -233,13 +233,11 @@ export default function Copilot() {
               .slice(0, 3)
               .map((r) => `${r.branch}: revenue ${fmt.money(r.revenue)}, profit ${fmt.money(r.profit)}, margin ${fmt.pct(r.marginPct)}`)
               .join('; '),
-            period: fmt.monthLabel(String(packet?.period || '')),
+            period: '',
             source: computedSource(pre.rows, t, fmt),
-            state: t('copilot.scopeNote', {
-              n: (packet?.currentPeriod || []).length,
-              total: (packet?.branches || []).length,
-              month: fmt.monthLabel(String(packet?.period || '')),
-            }),
+            // The same coverage line the screen header shows: branches with a
+            // figure this month, not rows in the packet.
+            state: t('copilot.scopeNote', { n: scopeCount, total: branches.length, month: fmt.monthLabel(month) }),
           }
         : undefined
       const res = await askAnalystStream({
@@ -288,12 +286,8 @@ export default function Copilot() {
             kind: 'evidence',
             rows: pre.rows || [],
             sourceLine: computedSource(pre.rows, t, fmt),
-            period: fmt.monthLabel(String(packet?.period || '')),
-            state: t('copilot.scopeNote', {
-              n: (packet?.currentPeriod || []).length,
-              total: (packet?.branches || []).length,
-              month: fmt.monthLabel(String(packet?.period || '')),
-            }),
+            period: '',
+            state: t('copilot.scopeNote', { n: scopeCount, total: branches.length, month: fmt.monthLabel(month) }),
           }
         }
         setLast({ text: res.text, streaming: false, pending: false, intent: 'ai', engine: res.done.model, structured })
