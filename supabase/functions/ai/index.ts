@@ -235,6 +235,9 @@ async function streamOnce(
         // unsupported", 400), which silently pushed every answer onto the next
         // provider. It asks for the same figures through stream_options.
         ...(provider.id === 'groq' ? { stream_options: { include_usage: true } } : { usage: { include: true } }),
+        // Groq's gpt-oss models spend the whole allowance thinking unless the
+        // effort is set low: measured, the answer came back empty without it.
+        ...(provider.id === 'groq' ? { reasoning_effort: tune.reasoningEffort ?? 'low' } : {}),
       }),
     })
   } catch (e) {
@@ -309,6 +312,32 @@ function buildMessages(body: any): { messages: Msg[]; question: string; lang: st
   const lang = body?.lang === 'ar' ? 'ar' : 'en'
   const packet = body?.context
   const history = Array.isArray(body?.history) ? body.history.slice(-6) : []
+  /**
+   * The reword packet.
+   *
+   * The model never computes anything: the app already has the answer. Sending
+   * it the whole company packet costs about ten thousand tokens, which the free
+   * tier refuses outright ("Request too large ... tokens per minute (TPM):
+   * Limit 8000"). The app therefore sends the computed sentence, its figures,
+   * the period, the source and the data state, and the model only rewords them.
+   */
+  const reword = body?.reword
+  if (reword && typeof reword === 'object') {
+    const sys =
+      lang === 'ar'
+        ? 'أعد صياغة إجابة محسوبة لمسؤول أعمال. استخدم الأرقام المعطاة فقط، ولا تضف أو تحذف أو تغيّر أي رقم. جملتان قصيرتان ثم توقف.'
+        : 'You reword one computed answer for a business reader. Use only the figures given. Never add, drop or change a number. Two short sentences, then nothing else.'
+    const user = [
+      `Question: ${String(reword.question ?? question).slice(0, 300)}`,
+      `Computed answer: ${String(reword.answer ?? '').slice(0, 600)}`,
+      `Figures: ${String(reword.figures ?? '').slice(0, 600)}`,
+      `Period: ${String(reword.period ?? '').slice(0, 60)}`,
+      `Source: ${String(reword.source ?? '').slice(0, 200)}`,
+      `Data state: ${String(reword.state ?? '').slice(0, 200)}`,
+      lang === 'ar' ? 'أعد صياغتها بنفس الأرقام.' : 'Reword it, same figures.',
+    ].join('\n')
+    return { messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], question, lang }
+  }
   const messages: Msg[] = [
     { role: 'system', content: SYSTEM(lang) + JSON.stringify(packet).slice(0, 24000) },
     ...history.map((m: any) => ({
