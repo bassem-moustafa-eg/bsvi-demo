@@ -228,10 +228,12 @@ export default function Copilot() {
         lang,
         history,
         // A reader must never watch a spinner: 5s of silence puts the computed
-        // answer up, 12s without a first token gives up, 20s caps the whole answer.
+        // answer up, 22s without a first token gives up, 40s caps the whole
+        // answer. The first token is slow because the packet is large and the
+        // preferred model reasons before it writes; 12s cut it off every time.
         silenceMs: 5000,
-        firstTokenMs: 12000,
-        hardCapMs: 20000,
+        firstTokenMs: 22000,
+        hardCapMs: 40000,
         onMeta: (q) => setQuota(q),
         onDelta: (_delta, full) => setLast({ text: full, pending: true, structured: null }),
         onSilence: () => {

@@ -428,13 +428,13 @@ Deno.serve(async (req: Request) => {
         let answered = false
         let lastErr = ''
         const startedAt = Date.now()
-        const BUDGET_MS = 14000
+        const BUDGET_MS = 34000
         const watchdog = setTimeout(() => {
           if (!answered) {
             send({ type: 'error', code: 'assistant_unavailable', detail: 'watchdog', elapsedMs: Date.now() - startedAt, quota: quotaMeta })
           }
           finish()
-        }, 16000)
+        }, 38000)
         for (const provider of PROVIDERS) {
           if (!Deno.env.get(provider.keyEnv)) continue
           for (const step of chainFor(lang, provider)) {
@@ -449,7 +449,7 @@ Deno.serve(async (req: Request) => {
               attempt = await streamOnce(provider, model, messages, (text) => {
               answered = true
               send({ type: 'delta', text })
-              }, { maxTokens: step.maxTokens, reasoningEffort: step.reasoningEffort, deadlineMs: Math.min(11000, remaining) })
+              }, { maxTokens: step.maxTokens, reasoningEffort: step.reasoningEffort, deadlineMs: Math.min(20000, remaining) })
             } catch (e) {
               lastErr = 'attempt_threw ' + String(e).slice(0, 100)
               continue
