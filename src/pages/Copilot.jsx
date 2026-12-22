@@ -233,9 +233,13 @@ export default function Copilot() {
               .slice(0, 3)
               .map((r) => `${r.branch}: revenue ${fmt.money(r.revenue)}, profit ${fmt.money(r.profit)}, margin ${fmt.pct(r.marginPct)}`)
               .join('; '),
-            period: String(packet?.period || ''),
+            period: fmt.monthLabel(String(packet?.period || '')),
             source: computedSource(pre.rows, t, fmt),
-            state: String(packet?.dataState || packet?.note || ''),
+            state: t('copilot.scopeNote', {
+              n: (packet?.currentPeriod || []).length,
+              total: (packet?.branches || []).length,
+              month: fmt.monthLabel(String(packet?.period || '')),
+            }),
           }
         : undefined
       const res = await askAnalystStream({
@@ -284,8 +288,12 @@ export default function Copilot() {
             kind: 'evidence',
             rows: pre.rows || [],
             sourceLine: computedSource(pre.rows, t, fmt),
-            period: String(packet?.period || ''),
-            state: String(packet?.dataState || packet?.note || ''),
+            period: fmt.monthLabel(String(packet?.period || '')),
+            state: t('copilot.scopeNote', {
+              n: (packet?.currentPeriod || []).length,
+              total: (packet?.branches || []).length,
+              month: fmt.monthLabel(String(packet?.period || '')),
+            }),
           }
         }
         setLast({ text: res.text, streaming: false, pending: false, intent: 'ai', engine: res.done.model, structured })
