@@ -231,7 +231,10 @@ async function streamOnce(
         max_tokens: tune.maxTokens ?? 700,
         ...(tune.reasoningEffort ? { reasoning: { effort: tune.reasoningEffort } } : {}),
         stream: true,
-        usage: { include: true },
+        // Groq rejects a bare `usage` property outright ("property 'usage' is
+        // unsupported", 400), which silently pushed every answer onto the next
+        // provider. It asks for the same figures through stream_options.
+        ...(provider.id === 'groq' ? { stream_options: { include_usage: true } } : { usage: { include: true } }),
       }),
     })
   } catch (e) {
