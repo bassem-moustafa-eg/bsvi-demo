@@ -319,6 +319,7 @@ export async function askAnalystStream({
   context,
   lang = 'en',
   history = [],
+  reword,
   onMeta,
   onDelta,
   onSilence,
@@ -373,7 +374,9 @@ export async function askAnalystStream({
       apikey: ANON,
       Authorization: `Bearer ${session.access_token}`,
     },
-      body: JSON.stringify({ question, context, lang, history, stream: true }),
+      // The reword packet is small on purpose: the model only ever restates the
+      // computed answer, and the full packet is over the free tier's ceiling.
+      body: JSON.stringify({ question, context, lang, history, stream: true, ...(reword ? { reword } : {}) }),
       signal: local.signal,
     })
   } catch (e) {

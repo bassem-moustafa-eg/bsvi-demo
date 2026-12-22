@@ -222,11 +222,28 @@ export default function Copilot() {
       })
     try {
       const packet = buildPacket()
+      // What the model is allowed to see: the computed sentence and its figures,
+      // never the company packet. It rewords; it does not calculate.
+      const pre = computeAnswer({ question, packet, lang, fmt })
+      const reword = pre
+        ? {
+            question,
+            answer: pre.headline,
+            figures: (pre.rows || [])
+              .slice(0, 3)
+              .map((r) => `${r.branch}: revenue ${fmt.money(r.revenue)}, profit ${fmt.money(r.profit)}, margin ${fmt.pct(r.marginPct)}`)
+              .join('; '),
+            period: String(packet?.period || ''),
+            source: computedSource(pre.rows, t, fmt),
+            state: String(packet?.dataState || packet?.note || ''),
+          }
+        : undefined
       const res = await askAnalystStream({
         question,
         context: packet,
         lang,
         history,
+        reword,
         // A reader must never watch a spinner: 5s of silence puts the computed
         // answer up, 22s without a first token gives up, 40s caps the whole
         // answer. The first token is slow because the packet is large and the
